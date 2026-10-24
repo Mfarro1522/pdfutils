@@ -1,0 +1,85 @@
+/*
+ * Design tokens — the only place with literal colors, sizes and
+ * shadows. Components must consume these variables, never literals.
+ *
+ * Light is the default. Dark applies via prefers-color-scheme unless
+ * the user forces a theme through html[data-theme].
+ */
+:root {
+  --color-bg: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-text: #1f2328;
+  --color-text-muted: #59626e;
+  --color-primary: #d64533;
+  --color-primary-hover: #b93a2a;
+  --color-on-primary: #ffffff;
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-success: #1a7f37;
+  --color-on-success: #ffffff;
+  --color-border: #d0d4da;
+  --color-focus: #d64533;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-sm: 0 1px 2px rgba(23, 26, 33, 0.08);
+  --shadow-md: 0 4px 12px rgba(23, 26, 33, 0.14);
+
+  --duration-fast: 120ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #14161b;
+    --color-surface: #1e222a;
+    --color-text: #e6e9ee;
+    --color-text-muted: #9aa4b1;
+    --color-primary: #ff7a68;
+    --color-primary-hover: #ff9484;
+    --color-on-primary: #241712;
+    --color-danger: #ff8177;
+    --color-on-danger: #2a0f0c;
+    --color-success: #57d9a3;
+    --color-on-success: #0d3324;
+    --color-border: #343b46;
+    --color-focus: #ff7a68;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #14161b;
+  --color-surface: #1e222a;
+  --color-text: #e6e9ee;
+  --color-text-muted: #9aa4b1;
+  --color-primary: #ff7a68;
+  --color-primary-hover: #ff9484;
+  --color-on-primary: #241712;
+  --color-danger: #ff8177;
+  --color-on-danger: #2a0f0c;
+  --color-success: #57d9a3;
+  --color-on-success: #0d3324;
+  --color-border: #343b46;
+  --color-focus: #ff7a68;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
+}

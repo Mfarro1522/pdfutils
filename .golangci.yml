@@ -1,0 +1,19 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - revive
+  exclusions:
+    paths:
+      - frontend
+      - build
+    rules:
+      # Test fakes are allowed to panic on setup errors.
+      - path: _test\.go
+        linters:
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt
