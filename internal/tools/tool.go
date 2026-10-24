@@ -4,15 +4,19 @@ package tools
 
 import "fmt"
 
-// Request carries the input file paths and tool-specific options.
+// Request carries the input file paths, the output suffix in the UI
+// language (e.g. "unido"/"merged") and tool-specific options.
 type Request struct {
 	Inputs  []string
+	Suffix  string
 	Options map[string]any
 }
 
-// Result reports the files produced by a tool run.
+// Result reports the files produced by a tool run plus optional info
+// (e.g. sizes before/after) for the UI.
 type Result struct {
 	Outputs []string
+	Info    map[string]any
 }
 
 // Tool is the contract shared by every pdfutils tool.
@@ -20,6 +24,13 @@ type Tool interface {
 	ID() string
 	Available() bool
 	Run(req Request) (Result, error)
+}
+
+// Dependent is implemented by tools that need an external binary. It
+// names the dependency so the UI can explain what to install when the
+// tool is unavailable.
+type Dependent interface {
+	Dependency() string
 }
 
 // Registry keeps tools in registration order.
@@ -56,4 +67,45 @@ func (r *Registry) Get(id string) (Tool, bool) {
 // List returns the registered tools in registration order.
 func (r *Registry) List() []Tool {
 	return append([]Tool(nil), r.order...)
+}
+
+// String returns the string option under key, or def when missing.
+func (r Request) String(key, def string) string {
+	if v, ok := r.Options[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
+	}
+	return def
+}
+
+// Int returns the numeric option under key (JSON numbers decode as
+// float64), or def when missing or invalid.
+func (r Request) Int(key string, def int) int {
+	if v, ok := r.Options[key]; ok {
+		if f, ok := v.(float64); ok {
+			return int(f)
+		}
+	}
+	return def
+}
+
+// Float returns the numeric option under key, or def when missing.
+func (r Request) Float(key string, def float64) float64 {
+	if v, ok := r.Options[key]; ok {
+		if f, ok := v.(float64); ok {
+			return f
+		}
+	}
+	return def
+}
+
+// Bool returns the boolean option under key, or def when missing.
+func (r Request) Bool(key string, def bool) bool {
+	if v, ok := r.Options[key]; ok {
+		if b, ok := v.(bool); ok {
+			return b
+		}
+	}
+	return def
 }

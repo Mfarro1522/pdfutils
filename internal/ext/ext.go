@@ -1,15 +1,22 @@
-// Package ext detects the optional external binaries (Ghostscript,
-// LibreOffice, Tesseract). The core never depends on them: when a
-// binary is missing its tools show up as unavailable in the UI.
+// Package ext detects and invokes the optional external binaries
+// (Ghostscript, LibreOffice, Tesseract, xdg-open). The core never
+// depends on them: when a binary is missing its tools show up as
+// unavailable in the UI. Everything runs with explicit arguments,
+// never through a shell.
 package ext
 
-import "os/exec"
+import (
+	"bytes"
+	"fmt"
+	"os/exec"
+)
 
 // Binary names of the optional external tools.
 const (
 	Ghostscript = "gs"
 	LibreOffice = "soffice"
 	Tesseract   = "tesseract"
+	XDGOpen     = "xdg-open"
 )
 
 // Availability reports which optional binaries were found on PATH.
@@ -32,4 +39,34 @@ func DetectAll() Availability {
 		LibreOffice: Detect(LibreOffice),
 		Tesseract:   Detect(Tesseract),
 	}
+}
+
+// Invoke runs bin with explicit arguments and returns its combined
+// output. The error carries the output to explain what went wrong.
+func Invoke(bin string, args ...string) (string, error) {
+	if !Detect(bin) {
+		return "", fmt.Errorf("ext: %s not found", bin)
+	}
+	var out bytes.Buffer
+	cmd := exec.Command(bin, args...)
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	if err := cmd.Run(); err != nil {
+		return out.String(), fmt.Errorf("ext: %s: %w: %s", bin, err, out.String())
+	}
+	return out.String(), nil
+}
+
+// OpenPath opens a file or directory with the desktop handler. It does
+// not wait for the viewer to close.
+func OpenPath(path string) error {
+	if !Detect(XDGOpen) {
+		return fmt.Errorf("ext: %s not found", XDGOpen)
+	}
+	cmd := exec.Command(XDGOpen, path)
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("ext: open %s: %w", path, err)
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
 }

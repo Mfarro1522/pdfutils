@@ -26,6 +26,16 @@ func TestPageCountMissingFile(t *testing.T) {
 	}
 }
 
+// PageCount must work with an unusable global config dir: it passes an
+// explicit configuration instead of letting pdfcpu load its own.
+func TestPageCountWithBrokenConfigHome(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "missing-dir"))
+	n, err := PageCount(samplePDF)
+	if err != nil || n != 3 {
+		t.Fatalf("PageCount = %d (%v), want 3", n, err)
+	}
+}
+
 func TestPageCountInvalidFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "bad.pdf")
 	if err := os.WriteFile(p, []byte("this is not a pdf"), 0o644); err != nil {

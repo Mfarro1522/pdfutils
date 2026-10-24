@@ -35,6 +35,15 @@ func main() {
 			a.Startup(ctx)
 			slog.Info("startup ready", "elapsed", time.Since(startedAt).String())
 		},
+		DragAndDrop: &options.DragAndDrop{
+			EnableFileDrop: true,
+			// Must stay false: on Linux it calls gtk_drag_dest_unset on the
+			// webview, which also kills the native drop signals Wails uses.
+			// The Wails runtime already prevents the browser navigation.
+			DisableWebViewDrop: false,
+			CSSDropProperty:    "--wails-drop-target",
+			CSSDropValue:       "drop",
+		},
 		Bind: []interface{}{a},
 	})
 	if err != nil {

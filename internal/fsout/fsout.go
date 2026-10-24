@@ -19,6 +19,13 @@ import (
 // at a candidate name is never followed. The suffix carries the UI
 // language (e.g. "unido" in Spanish, "merged" in English).
 func Create(inputs []string, suffix string) (*os.File, error) {
+	return CreateExt(inputs, suffix, "")
+}
+
+// CreateExt is Create with an explicit output extension: when ext is
+// empty the extension of the first input is kept, otherwise the given
+// one (e.g. ".png") is used.
+func CreateExt(inputs []string, suffix, ext string) (*os.File, error) {
 	if len(inputs) == 0 {
 		return nil, fmt.Errorf("fsout: no input files")
 	}
@@ -26,8 +33,11 @@ func Create(inputs []string, suffix string) (*os.File, error) {
 		return nil, fmt.Errorf("fsout: invalid suffix %q", suffix)
 	}
 	first := inputs[0]
-	ext := filepath.Ext(first)
-	base := strings.TrimSuffix(filepath.Base(first), ext)
+	inExt := filepath.Ext(first)
+	base := strings.TrimSuffix(filepath.Base(first), inExt)
+	if ext == "" {
+		ext = inExt
+	}
 	dir := filepath.Dir(first)
 
 	candidate := filepath.Join(dir, fmt.Sprintf("%s_%s%s", base, suffix, ext))
