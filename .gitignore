@@ -1,4 +1,7 @@
 build/bin
+build/AppDir
+build/tools
+build/assets
 node_modules
 frontend/dist
 frontend/coverage

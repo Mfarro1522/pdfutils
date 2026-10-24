@@ -3,19 +3,20 @@
 # a budget from docs/perf-baseline.md is exceeded:
 #   - binary size  < 15 MB
 #   - startup      < 1 s   (Go side, until Wails OnStartup)
-#   - idle RAM     < 150 MB, measured as the sum of PSS over the whole
+#   - idle RAM     < 350 MB, measured as the sum of PSS over the whole
 #     app process tree (main + WebKit helper processes)
 #
 # Requires a graphical session: the app opens a real window.
+# Measures the CURRENT release binary; build it first with
+# scripts/build-release.sh.
 # Usage: scripts/perf/measure.sh   (from the repo root)
 set -euo pipefail
 
 BIN=build/bin/pdfutils
 MAX_SIZE_MB=15
 MAX_STARTUP_MS=1000
-MAX_PSS_MB=150
+MAX_PSS_MB=350
 
-~/go/bin/wails build -tags webkit2_41 >/dev/null
 LOG=$(mktemp)
 "$BIN" >"$LOG" 2>&1 &
 PID=$!

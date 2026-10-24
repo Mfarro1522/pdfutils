@@ -4,6 +4,14 @@ linters:
   default: standard
   enable:
     - revive
+  settings:
+    revive:
+      rules:
+        # code-quality.md: comments only where the why is not obvious,
+        # so boilerplate doc comments on every exported symbol are
+        # explicitly not wanted.
+        - name: exported
+          disabled: true
   exclusions:
     paths:
       - frontend
