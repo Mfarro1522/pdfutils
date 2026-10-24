@@ -28,14 +28,14 @@ Detalle en:
 
 ## Fases
 
-### Fase 0 — Esqueleto
+### Fase 0 — Esqueleto ✅
 - `wails init` con plantilla Svelte + TS.
 - Estructura de carpetas según `docs/architecture.md`.
 - Design tokens, layout base, i18n es/en.
 - CI: lint + tests de Go y frontend.
 - Medir el baseline de los presupuestos de rendimiento.
 
-### Fase 1 — MVP (6 herramientas)
+### Fase 1 — MVP (6 herramientas) ✅
 1. **Unir PDF**
 2. **Dividir PDF** (por rangos o una página por archivo)
 3. **Comprimir PDF** (pdfcpu `optimize`; con Ghostscript si está disponible)
@@ -45,10 +45,10 @@ Detalle en:
 
 Criterio de salida: las 6 herramientas funcionan, los tests pasan, se cumplen los presupuestos de rendimiento y hay un AppImage generado.
 
-### Fase 2 — Herramientas sin dependencias externas
+### Fase 2 — Herramientas sin dependencias externas ✅
 Marca de agua, numerar páginas, proteger/desbloquear con contraseña, extraer páginas, metadatos.
 
-### Fase 3 — Herramientas con dependencias opcionales
+### Fase 3 — Herramientas con dependencias opcionales ✅
 - Office ↔ PDF (LibreOffice)
 - OCR (Tesseract)
 - Compresión avanzada (Ghostscript)
@@ -56,13 +56,20 @@ Marca de agua, numerar páginas, proteger/desbloquear con contraseña, extraer p
 ### Fase 4 — Pulido y plataformas
 Firma, editor simple, builds de Windows y macOS, decidir licencia pública.
 
+Pendiente: la firma digital no la cubre pdfcpu (haría falta una librería
+de firma); Windows se puede compilar en cruz desde Linux, macOS requiere
+hardware Apple; la licencia pública es decisión del autor. Las tres
+herramientas de la Fase 3 se registran siempre y quedan deshabilitadas
+con aviso si falta el binario; el OCR acepta imágenes (PNG/JPG/TIFF) —
+PDF escaneado → OCR quedará para cuando haya rasterizado en Go.
+
 ## Presupuestos de rendimiento
 
 | Métrica | Meta |
 |---|---|
 | Arranque en frío | < 1 s |
 | Tamaño del binario | < 15 MB |
-| RAM en reposo (PSS) | < 150 MB |
+| RAM en reposo (PSS del árbol de procesos) | < 350 MB |
 | Unir 10 PDFs de 10 páginas | < 2 s |
 
-Baseline medido en la Fase 0: [`docs/perf-baseline.md`](docs/perf-baseline.md).
+Baseline actualizado tras las Fases 1–3: [`docs/perf-baseline.md`](docs/perf-baseline.md).

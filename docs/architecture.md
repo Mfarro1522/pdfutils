@@ -33,22 +33,23 @@ pdfutils/
 ├── internal/
 │   ├── tools/
 │   │   ├── tool.go         # interfaz Tool y registro
-│   │   ├── merge/
-│   │   ├── split/
-│   │   ├── compress/
-│   │   ├── rotate/
-│   │   ├── organize/
-│   │   └── images/
+│   │   ├── run.go          # reservación de salidas compartida
+│   │   └── <herramienta>/  # una carpeta por herramienta (merge, split,
+│   │                       # compress, rotate, organize, extract,
+│   │                       # images, watermark, pagenumbers, protect,
+│   │                       # unlock, metadata, office, ocr)
 │   ├── pdf/                # wrapper de pdfcpu
-│   ├── ext/                # ghostscript, libreoffice, tesseract (opcionales)
-│   └── fsout/              # rutas de salida
+│   ├── ext/                # ghostscript, libreoffice, tesseract, xdg-open
+│   ├── fsout/              # rutas de salida (reservación atómica)
+│   └── testpdf/            # generador de PDFs de prueba
+├── scripts/                # gen-testdata, build-release, build-appimage…
 ├── testdata/               # PDFs de muestra para tests
 ├── frontend/
 │   └── src/
 │       ├── routes/         # Home, Tool
-│       ├── components/
-│       ├── tools/          # config de UI por herramienta (opciones, textos)
-│       ├── lib/            # pdfjs, i18n, bindings tipados
+│       ├── components/     # DropZone, Thumbnails, FileList, ActionBar…
+│       ├── tools/          # catálogo y vistas de UI por herramienta
+│       ├── lib/            # pdfjs, i18n, filesvc, run (bindings tipados)
 │       └── styles/         # tokens.css, base.css
 └── docs/
 ```
@@ -76,6 +77,11 @@ type Tool interface {
 5. La UI muestra el resultado con los botones "Abrir archivo" y "Abrir carpeta".
 
 **Excepción:** PDF → imagen se renderiza con pdf.js en el frontend. Go solo recibe los bytes para escribirlos a disco mediante `fsout`.
+
+**Contrato de transporte:** Wails serializa los `[]byte` de Go como
+cadena base64 en ambas direcciones. El frontend codifica/decodifica
+explícitamente en `lib/base64.ts`; nada del resto del código toca los
+bindings de bytes directamente.
 
 ## Dependencias externas opcionales
 

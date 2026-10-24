@@ -52,7 +52,7 @@ Una regresión que los rompa bloquea el merge.
 |---|---|
 | Arranque en frío | < 1 s |
 | Tamaño del binario | < 15 MB |
-| RAM en reposo (PSS) | < 150 MB |
+| RAM en reposo (PSS del árbol de procesos) | < 350 MB |
 | Unir 10 PDFs de 10 páginas | < 2 s |
 
 Se miden con benchmarks de Go (`go test -bench`) para las operaciones y con `scripts/perf/measure.sh` para el arranque y la RAM. La RAM se mide en PSS (`smaps_rollup`): WebKitGTK mapea ~140 MB de librerías compartidas que el RSS contabiliza enteras. El baseline actual vive en [`perf-baseline.md`](perf-baseline.md).

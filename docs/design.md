@@ -11,7 +11,7 @@
 
 - **Inicio:** grid de tarjetas de herramientas, como en iLovePDF. Cada tarjeta lleva icono, nombre y una descripción de una línea.
   - Las tarjetas de herramientas no disponibles (falta una dependencia externa) aparecen atenuadas, con un tooltip que explica qué instalar.
-  - Se pueden agrupar por categoría: Organizar, Optimizar, Convertir, Seguridad.
+  - Se pueden agrupar por categoría: Organizar, Optimizar, Convertir, Editar, Seguridad.
 - **Vista de herramienta:**
   1. Cabecera con el nombre de la herramienta y un botón para volver.
   2. **DropZone** grande. También se pueden elegir archivos con un diálogo nativo.
