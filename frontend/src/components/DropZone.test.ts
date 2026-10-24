@@ -1,16 +1,26 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../lib/i18n/index.svelte';
+import type { PickedFile } from '../lib/filesvc.svelte';
 import DropZone from './DropZone.svelte';
 
 function zone(): HTMLElement {
-  return screen.getByRole('button', { name: 'Drop your PDFs here' });
+  return screen.getByRole('button', { name: 'Drop your files here' });
 }
 
 function drop(target: HTMLElement, files: File[]): void {
   const event = new Event('drop', { bubbles: true, cancelable: true });
   Object.assign(event, { dataTransfer: { files } });
   fireEvent(target, event);
+}
+
+function picked(file: File): PickedFile {
+  return {
+    path: file.name,
+    name: file.name,
+    size: file.size,
+    read: async () => new Uint8Array(await file.arrayBuffer()),
+  };
 }
 
 describe('DropZone', () => {
@@ -32,7 +42,10 @@ describe('DropZone', () => {
 
     drop(zone(), [file]);
 
-    expect(onFiles).toHaveBeenCalledExactlyOnceWith([file]);
+    const got = vi.mocked(onFiles).mock.calls[0]?.[0];
+    expect(got?.length).toBe(1);
+    expect(got?.[0]?.name).toBe('a.pdf');
+    expect(got?.[0]?.path).toBe('a.pdf');
   });
 
   it('rejects dropped files of the wrong type', async () => {
@@ -58,15 +71,15 @@ describe('DropZone', () => {
 
     drop(zone(), [pdf, exe, jpg]);
 
-    expect(onFiles).toHaveBeenCalledExactlyOnceWith([pdf]);
+    expect(onFiles).toHaveBeenCalledOnce();
+    expect(vi.mocked(onFiles).mock.calls[0][0].map((f: PickedFile) => f.name)).toEqual(['a.pdf']);
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
     expect(screen.getByRole('status').textContent).toBe('2 files were ignored due to their type');
   });
 
   it('clears the rejection notice on the next clean drop', async () => {
     setLocale('en');
-    const onFiles = vi.fn();
-    render(DropZone, { onFiles });
+    render(DropZone, { onFiles: () => undefined });
 
     drop(zone(), [new File(['bytes'], 'payload.exe', { type: 'application/x-msdownload' })]);
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
@@ -96,29 +109,34 @@ describe('DropZone', () => {
     expect(target).not.toHaveClass('dragging');
   });
 
-  it('opens the file picker with the keyboard (Enter and Space)', async () => {
+  it('opens the picker with the keyboard (Enter and Space)', async () => {
     setLocale('en');
     render(DropZone, { onFiles: () => undefined });
     const target = zone();
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const clickSpy = vi.spyOn(input, 'click');
+    const browseSpy = vi.fn();
+    // The browse path is async and uses pickFiles; spy on the click
+    // path instead by stubbing HTMLInputElement.click, which the
+    // browser fallback creates dynamically.
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(browseSpy);
 
     target.focus();
     await fireEvent.keyDown(target, { key: 'Enter' });
     await fireEvent.keyDown(target, { key: ' ' });
 
-    expect(clickSpy).toHaveBeenCalledTimes(2);
+    expect(browseSpy).toHaveBeenCalledTimes(2);
+    clickSpy.mockRestore();
   });
 
   it('does not open the picker for other keys', async () => {
     setLocale('en');
     render(DropZone, { onFiles: () => undefined });
     const target = zone();
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const clickSpy = vi.spyOn(input, 'click');
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click');
 
     await fireEvent.keyDown(target, { key: 'Escape' });
 
     expect(clickSpy).not.toHaveBeenCalled();
+    clickSpy.mockRestore();
+    void picked;
   });
 });

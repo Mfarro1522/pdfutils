@@ -9,6 +9,7 @@ import {
   toolDef,
   toolDescKey,
   toolNameKey,
+  toolSuffixKey,
   type ToolId,
 } from './catalog';
 
@@ -35,7 +36,7 @@ describe('catalog', () => {
     expect(toolDef('nope')).toBeUndefined();
   });
 
-  it('has name, description and action for every tool in every locale', () => {
+  it('has name, description, action and suffix for every tool in every locale', () => {
     for (const locale of ['es', 'en'] as Locale[]) {
       i18n.locale = locale;
       for (const tool of catalog) {
@@ -43,7 +44,15 @@ describe('catalog', () => {
         expect(t(toolNameKey(id)).trim(), `${locale}:${id}.name`).not.toBe('');
         expect(t(toolDescKey(id)).trim(), `${locale}:${id}.desc`).not.toBe('');
         expect(t(toolActionKey(id)).trim(), `${locale}:${id}.action`).not.toBe('');
+        expect(t(toolSuffixKey(id)).trim(), `${locale}:${id}.suffix`).not.toBe('');
+        expect(t(toolSuffixKey(id)), `${locale}:${id}.suffix`).not.toMatch(/\s/);
       }
+    }
+  });
+
+  it('suffices stay filesystem-safe', () => {
+    for (const tool of catalog) {
+      expect(t(toolSuffixKey(tool.id))).not.toMatch(/[/\\]/);
     }
   });
 });

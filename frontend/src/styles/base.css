@@ -72,6 +72,28 @@ button:disabled {
   padding: var(--space-4);
 }
 
+/* Layout shared by the tool views. */
+.tool {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.panel.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.filename {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .btn-primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -91,6 +113,43 @@ button:disabled {
 
 .link-btn {
   color: var(--color-primary);
+  font-size: var(--text-sm);
+}
+
+/* Form fields shared by the tool option panels. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field > label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.input,
+.field input,
+.field select {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.field .radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.field .radio-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text);
   font-size: var(--text-sm);
 }
 

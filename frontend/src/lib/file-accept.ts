@@ -1,27 +1,28 @@
 /**
- * Matches a file against an `accept` pattern list (the same syntax the
- * file input uses): comma-separated extensions (".pdf") or MIME types
- * ("application/pdf", "image/*"). Used by both the drop zone and the
- * file picker so neither entry can let through files the tool rejects.
+ * Matches a file name (and MIME type when known) against an `accept`
+ * pattern list (the same syntax the file input uses): comma-separated
+ * extensions (".pdf") or MIME types ("application/pdf", "image/*").
+ * The type is empty for Wails paths, where only the extension is
+ * known.
  */
-export function fileAccepted(file: File, accept: string): boolean {
+export function fileAccepted(name: string, type: string, accept: string): boolean {
   const patterns = accept
     .split(',')
     .map((pattern) => pattern.trim().toLowerCase())
     .filter(Boolean);
-  if (patterns.length === 0) {
+  if (patterns.length === 0 || patterns.includes('*')) {
     return true;
   }
 
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
+  const lowerName = name.toLowerCase();
+  const lowerType = type.toLowerCase();
   return patterns.some((pattern) => {
     if (pattern.startsWith('.')) {
-      return name.endsWith(pattern);
+      return lowerName.endsWith(pattern);
     }
     if (pattern.endsWith('/*')) {
-      return type.startsWith(`${pattern.slice(0, -1)}`);
+      return lowerType.startsWith(`${pattern.slice(0, -1)}`);
     }
-    return type === pattern;
+    return lowerType === pattern;
   });
 }

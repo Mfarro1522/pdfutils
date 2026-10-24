@@ -1,32 +1,54 @@
 <script lang="ts">
   import { fileAccepted } from '../lib/file-accept';
+  import { inWails, onFilesDropped, pickFiles, type PickedFile } from '../lib/filesvc.svelte';
   import { t, tn } from '../lib/i18n/index.svelte';
 
   let {
     accept = '.pdf,application/pdf',
+    multiple = true,
     onFiles,
   }: {
     accept?: string;
-    onFiles: (files: File[]) => void;
+    multiple?: boolean;
+    onFiles: (files: PickedFile[]) => void;
   } = $props();
 
   let dragging = $state(false);
   let rejected = $state(0);
-  let input: HTMLInputElement;
 
   // Single entry point for drops and picker picks: both go through the
   // same accept filter so neither can forward a rejected file type.
-  function forward(incoming: File[]): void {
-    const allowed = incoming.filter((file) => fileAccepted(file, accept));
+  function forward(incoming: PickedFile[]): void {
+    const allowed = incoming.filter((file) => fileAccepted(file.name, '', accept));
     rejected = incoming.length - allowed.length;
     if (allowed.length) onFiles(allowed);
+  }
+
+  async function browse(): Promise<void> {
+    try {
+      forward(await pickFiles(accept, multiple));
+    } catch {
+      // Dialog cancelled or unavailable: nothing to do.
+    }
   }
 
   function handleDrop(event: DragEvent): void {
     event.preventDefault();
     dragging = false;
-    const files = event.dataTransfer?.files;
-    if (files?.length) forward(Array.from(files));
+    // In Wails the native drop (with real paths) arrives via onFilesDropped;
+    // forwarding these browser File objects too would add every file twice.
+    if (inWails()) return;
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (files.length) {
+      forward(
+        files.map((file) => ({
+          path: file.name,
+          name: file.name,
+          size: file.size,
+          read: async () => new Uint8Array(await file.arrayBuffer()),
+        })),
+      );
+    }
   }
 
   function handleDragOver(event: DragEvent): void {
@@ -34,38 +56,30 @@
     dragging = true;
   }
 
-  function handleDragLeave(): void {
-    dragging = false;
-  }
-
-  function handleInputChange(event: Event): void {
-    const target = event.currentTarget as HTMLInputElement;
-    if (target.files?.length) forward(Array.from(target.files));
-    target.value = '';
-  }
-
-  function openPicker(): void {
-    input.click();
-  }
+  // In Wails the native drop target drives the drops; in the browser
+  // the classic drag events on this element do.
+  $effect(() => {
+    if (!inWails()) return;
+    return onFilesDropped((files) => forward(files));
+  });
 </script>
 
-<!-- The file input is a sibling, not a child: its click event would
-     bubble back into the zone and re-trigger the picker. -->
 <div
   role="button"
   tabindex="0"
   class="dropzone"
   class:dragging
-  onclick={openPicker}
+  style="--wails-drop-target: drop"
+  onclick={browse}
   onkeydown={(event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openPicker();
+      void browse();
     }
   }}
   ondrop={handleDrop}
   ondragover={handleDragOver}
-  ondragleave={handleDragLeave}
+  ondragleave={() => (dragging = false)}
   aria-label={t('common.dropHere')}
 >
   <p class="drop-title">{t('common.dropHere')}</p>
@@ -74,7 +88,6 @@
     <p class="rejected" role="status">{tn('common.rejectedFiles', rejected)}</p>
   {/if}
 </div>
-<input type="file" {accept} multiple hidden bind:this={input} onchange={handleInputChange} />
 
 <style>
   .dropzone {

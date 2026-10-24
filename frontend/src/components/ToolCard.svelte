@@ -1,22 +1,37 @@
 <script lang="ts">
   import { t } from '../lib/i18n/index.svelte';
   import { navigate } from '../lib/router.svelte';
+  import type { AvailabilityInfo } from '../lib/run';
   import { toolDescKey, toolNameKey, type ToolDef } from '../tools/catalog';
   import Icon from './Icon.svelte';
 
-  let { tool, available }: { tool: ToolDef; available: boolean } = $props();
+  let {
+    tool,
+    info = { available: false },
+  }: {
+    tool: ToolDef;
+    info?: AvailabilityInfo;
+  } = $props();
+
+  const tooltip = $derived(info.available ? '' : `${t('common.requires')}: ${info.missing ?? '—'}`);
 
   function open(): void {
-    if (available) navigate(`/tool/${tool.id}`);
+    if (info.available) navigate(`/tool/${tool.id}`);
   }
 </script>
 
-<button class="card" class:unavailable={!available} onclick={open} disabled={!available}>
+<button
+  class="card"
+  class:unavailable={!info.available}
+  onclick={open}
+  disabled={!info.available}
+  title={tooltip}
+>
   <span class="icon"><Icon name={tool.icon} /></span>
   <span class="name">{t(toolNameKey(tool.id))}</span>
   <span class="desc">{t(toolDescKey(tool.id))}</span>
-  {#if !available}
-    <span class="badge">{t('common.comingSoon')}</span>
+  {#if !info.available}
+    <span class="badge">{info.missing ?? ''}</span>
   {/if}
 </button>
 

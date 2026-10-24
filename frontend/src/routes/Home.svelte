@@ -2,11 +2,13 @@
   import { onMount } from 'svelte';
   import Header from '../components/Header.svelte';
   import ToolCard from '../components/ToolCard.svelte';
-  import { toolsAvailability, type AvailabilityMap } from '../lib/bindings';
   import { t } from '../lib/i18n/index.svelte';
+  import { toolsAvailability, type AvailabilityInfo } from '../lib/run';
   import { catalog, categories, categoryLabelKey } from '../tools/catalog';
 
-  let availability = $state<AvailabilityMap>({});
+  // Outside Wails (plain browser) every card stays disabled; inside,
+  // availability comes from the Go registry.
+  let availability = $state<Record<string, AvailabilityInfo>>({});
 
   onMount(() => {
     toolsAvailability()
@@ -26,7 +28,7 @@
       <h2>{t(categoryLabelKey(category))}</h2>
       <div class="grid">
         {#each catalog.filter((tool) => tool.category === category) as tool (tool.id)}
-          <ToolCard {tool} available={availability[tool.id] ?? false} />
+          <ToolCard {tool} info={availability[tool.id] ?? { available: false }} />
         {/each}
       </div>
     </section>
