@@ -98,3 +98,4 @@ type Tool interface {
 | Svelte 5 | React, vanilla | Bundle mínimo |
 | Ejecución síncrona | Jobs async con progreso | Simplicidad; revisar si una operación supera ~3 s de forma habitual |
 | AppImage | Flatpak, AUR, .deb | Un archivo, cualquier distro |
+| Instalador manual (`scripts/install.sh`) | Paquete del sistema, instalación con sudo | Offline, sin root, desinstalable; la versión sale de `git describe` |

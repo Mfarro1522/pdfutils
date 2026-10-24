@@ -17,7 +17,7 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 | Dependencias externas | Opcionales (Ghostscript, LibreOffice, Tesseract), detectadas al ejecutarse |
 | Ejecución | Síncrona en Go; la UI espera la promesa de Wails mostrando un spinner |
 | Salida | Junto al original con sufijo (`_unido`, `_comprimido`…); nunca sobrescribe |
-| Distribución | AppImage |
+| Distribución | AppImage; mientras tanto, `scripts/install.sh` / `scripts/uninstall.sh` (instalación manual offline en `~/.local`) |
 | Idioma | Docs en español, código en inglés, UI con i18n es/en |
 | Licencia | MIT (repo privado por ahora) |
 

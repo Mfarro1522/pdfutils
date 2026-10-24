@@ -24,6 +24,21 @@ cd frontend && npm test        # tests del frontend
 
 El tag `webkit2_41` selecciona WebKitGTK 4.1 (Wails busca 4.0 por defecto).
 
+## Instalación manual (offline)
+
+```sh
+scripts/install.sh            # compila si hace falta e instala en ~/.local
+scripts/install.sh --build    # fuerza una compilación nueva antes de instalar
+scripts/uninstall.sh          # quita solo lo que instaló install.sh
+```
+
+Instala el binario en `~/.local/bin`, el icono y la versión en
+`~/.local/share/pdfutils/` y la entrada de menú en
+`~/.local/share/applications/`. No usa sudo ni red. Volver a ejecutar
+`install.sh` actualiza la instalación. Usa `PREFIX=/otra/ruta` para cambiar
+el destino. La versión es la de `git describe` (crea un tag `vX.Y.Z` para
+versionar).
+
 ## Documentación
 
 - [`PLAN.md`](PLAN.md) — objetivo, decisiones y fases
