@@ -1,10 +1,19 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import ActionBar from '../../components/ActionBar.svelte';
   import DropZone from '../../components/DropZone.svelte';
   import FileList from '../../components/FileList.svelte';
   import type { PickedFile } from '../../lib/filesvc.svelte';
-  import { t } from '../../lib/i18n/index.svelte';
-  import { runTool, type ToolResult } from '../../lib/run';
+  import { i18n, t } from '../../lib/i18n/index.svelte';
+  import {
+    defaultLanguage,
+    isPdfSelection,
+    languageLabel,
+    mergeOcrSelection,
+    wantedLanguage,
+  } from '../../lib/ocrinput';
+  import { ocrPdf } from '../../lib/pdfconvert';
+  import { ocrLanguages, runTool, type ToolResult } from '../../lib/run';
   import { toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
@@ -16,14 +25,45 @@
   } = $props();
 
   let files = $state<PickedFile[]>([]);
-  let lang = $state('spa');
+  let langs = $state<string[]>([]);
+  let lang = $state('');
+  let done = $state(0);
+  let total = $state(0);
+
+  const progress = $derived(total > 0 ? `${done}/${total}` : '');
+  const missingWanted = $derived(!langs.includes(wantedLanguage(i18n.locale)));
+
+  onMount(async () => {
+    try {
+      langs = await ocrLanguages();
+      lang = defaultLanguage(langs, i18n.locale);
+    } catch {
+      // Tesseract failed to answer: the hint below tells what to install.
+    }
+  });
 
   async function action(): Promise<void> {
+    const suffix = t(toolSuffixKey('ocr'));
+    if (isPdfSelection(files)) {
+      const pdf = files[0]!;
+      await run(async () => {
+        try {
+          return await ocrPdf(pdf, lang, suffix, (d, n) => {
+            done = d;
+            total = n;
+          });
+        } finally {
+          done = 0;
+          total = 0;
+        }
+      });
+      return;
+    }
     await run(() =>
       runTool(
         'ocr',
         files.map((f) => f.path),
-        t(toolSuffixKey('ocr')),
+        suffix,
         { lang },
       ),
     );
@@ -32,9 +72,9 @@
 
 <main class="tool">
   <DropZone
-    accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff"
+    accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff"
     multiple
-    onFiles={(incoming) => (files = [...files, ...incoming])}
+    onFiles={(incoming) => (files = mergeOcrSelection(files, incoming))}
   />
   {#if files.length}
     <FileList
@@ -44,18 +84,24 @@
     />
   {/if}
   <section class="panel options">
-    <div class="field">
-      <label for="ocr-lang">{t('tools.ocr.langLabel')}</label>
-      <select id="ocr-lang" class="input" bind:value={lang}>
-        <option value="spa">Español</option>
-        <option value="eng">English</option>
-      </select>
-    </div>
-    <p class="muted">{t('tools.ocr.imagesOnly')}</p>
+    {#if langs.length}
+      <div class="field">
+        <label for="ocr-lang">{t('tools.ocr.langLabel')}</label>
+        <select id="ocr-lang" class="input" bind:value={lang}>
+          {#each langs as code (code)}
+            <option value={code}>{languageLabel(code)}</option>
+          {/each}
+        </select>
+      </div>
+    {/if}
+    <p class="muted">{t('tools.ocr.accepts')}</p>
+    {#if missingWanted}
+      <p class="muted">{t('tools.ocr.installLanguage')}</p>
+    {/if}
   </section>
   <ActionBar {busy}>
-    <button class="btn-primary" onclick={action} disabled={busy || files.length === 0}>
-      {t(toolActionKey('ocr'))}
+    <button class="btn-primary" onclick={action} disabled={busy || files.length === 0 || !lang}>
+      {t(toolActionKey('ocr'))}{progress ? ` (${progress})` : ''}
     </button>
   </ActionBar>
 </main>

@@ -13,6 +13,7 @@
   import OfficeView from '../tools/views/OfficeView.svelte';
   import OcrView from '../tools/views/OcrView.svelte';
   import OrganizeView from '../tools/views/OrganizeView.svelte';
+  import PdfOfficeView from '../tools/views/PdfOfficeView.svelte';
   import PageNumbersView from '../tools/views/PageNumbersView.svelte';
   import ProtectView from '../tools/views/ProtectView.svelte';
   import RotateView from '../tools/views/RotateView.svelte';
@@ -41,6 +42,7 @@
     extract: ExtractView,
     images: ImagesView,
     office: OfficeView,
+    pdfoffice: PdfOfficeView,
     ocr: OcrView,
     watermark: WatermarkView,
     pagenumbers: PageNumbersView,

@@ -38,6 +38,7 @@ const es = {
     dragToReorder: 'Arrastra para reordenar.',
     requires: 'Requiere',
     unknownTool: 'Herramienta no encontrada.',
+    passwordProtected: 'El archivo está protegido con contraseña. Desbloquéalo primero.',
   },
   result: {
     success: '¡Listo!',
@@ -187,13 +188,34 @@ const es = {
       suffix: 'convertido',
       supported: 'DOCX, ODT, XLSX, PPTX…',
     },
+    pdfoffice: {
+      name: 'PDF → Word o PowerPoint',
+      desc: 'Recupera un PDF como archivo editable',
+      action: 'Convertir',
+      suffix: 'convertido',
+      formatLabel: 'Convertir a',
+      word: 'Word (.docx)',
+      powerpoint: 'PowerPoint (.pptx)',
+      wordHint:
+        'Rehace el texto como un documento editable. Las tablas quedan como texto alineado con tabulaciones.',
+      powerpointHint:
+        'Una diapositiva por página: texto editable donde estaba y figuras como imágenes.',
+      pagesWithoutText: (n: number) =>
+        n === 1
+          ? '1 página no tenía texto y quedó como imagen. Pasa el PDF por OCR para poder editarla.'
+          : `${n} páginas no tenían texto y quedaron como imagen. Pasa el PDF por OCR para poder editarlas.`,
+    },
     ocr: {
       name: 'OCR',
-      desc: 'Imágenes con texto buscable',
+      desc: 'Texto buscable en escaneos e imágenes',
       action: 'Procesar',
       suffix: 'ocr',
       langLabel: 'Idioma del texto',
-      imagesOnly: 'Acepta imágenes (PNG, JPG, TIFF).',
+      accepts:
+        'Acepta un PDF escaneado o imágenes (PNG, JPG, TIFF). Las páginas de un PDF que ya tienen texto no se tocan.',
+      alreadyHasText: 'Este PDF ya tiene texto en todas sus páginas: no necesita OCR.',
+      installLanguage:
+        '¿Falta tu idioma? Instala su paquete: tesseract-data-spa en Arch, tesseract-ocr-spa en Debian o Ubuntu.',
     },
   },
 };
@@ -248,6 +270,7 @@ const en: Messages = {
     dragToReorder: 'Drag to reorder.',
     requires: 'Requires',
     unknownTool: 'Tool not found.',
+    passwordProtected: 'The file is password-protected. Unlock it first.',
   },
   result: {
     success: 'Done!',
@@ -397,13 +420,32 @@ const en: Messages = {
       suffix: 'converted',
       supported: 'DOCX, ODT, XLSX, PPTX…',
     },
+    pdfoffice: {
+      name: 'PDF → Word or PowerPoint',
+      desc: 'Get a PDF back as an editable file',
+      action: 'Convert',
+      suffix: 'converted',
+      formatLabel: 'Convert to',
+      word: 'Word (.docx)',
+      powerpoint: 'PowerPoint (.pptx)',
+      wordHint: 'Rebuilds the text as an editable document. Tables become text aligned with tabs.',
+      powerpointHint: 'One slide per page: editable text where it was and figures as pictures.',
+      pagesWithoutText: (n: number) =>
+        n === 1
+          ? '1 page had no text and stayed as a picture. Run the PDF through OCR to edit it.'
+          : `${n} pages had no text and stayed as pictures. Run the PDF through OCR to edit them.`,
+    },
     ocr: {
       name: 'OCR',
-      desc: 'Images with searchable text',
+      desc: 'Searchable text for scans and images',
       action: 'Process',
       suffix: 'ocr',
       langLabel: 'Text language',
-      imagesOnly: 'Accepts images (PNG, JPG, TIFF).',
+      accepts:
+        'Accepts a scanned PDF or images (PNG, JPG, TIFF). PDF pages that already have text stay untouched.',
+      alreadyHasText: 'This PDF already has text on every page: it does not need OCR.',
+      installLanguage:
+        'Missing your language? Install its pack: tesseract-data-eng on Arch, tesseract-ocr-eng on Debian or Ubuntu.',
     },
   },
 };

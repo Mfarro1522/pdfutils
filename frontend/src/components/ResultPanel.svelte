@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '../lib/i18n/index.svelte';
+  import { t, tn } from '../lib/i18n/index.svelte';
   import { OpenFile, OpenFolder, type ToolResult } from '../lib/run';
 
   let { result, onanother }: { result: ToolResult; onanother: () => void } = $props();
@@ -8,6 +8,8 @@
     const parts = path.split(/[\\/]/);
     return parts[parts.length - 1] || path;
   }
+
+  const pagesWithoutText = $derived(Number(result.Info?.pagesWithoutText ?? 0));
 
   const compressInfo = $derived.by(() => {
     const info = result.Info;
@@ -32,6 +34,9 @@
       {t('tools.compress.after')}: {compressInfo.after} MB ·
       {compressInfo.pct} % {t('tools.compress.saved')}
     </p>
+  {/if}
+  {#if pagesWithoutText > 0}
+    <p class="muted">{tn('tools.pdfoffice.pagesWithoutText', pagesWithoutText)}</p>
   {/if}
   <p class="muted">{t('result.savedNextTo')}</p>
   <ul>

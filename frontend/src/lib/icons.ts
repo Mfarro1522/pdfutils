@@ -12,6 +12,7 @@ export type IconName =
   | 'unlock'
   | 'metadata'
   | 'office'
+  | 'pdfoffice'
   | 'ocr';
 
 // Minimal stroke icons drawn on a 24x24 grid; rendered by Icon.svelte.
@@ -40,5 +41,7 @@ export const icons: Record<IconName, string> = {
   metadata: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1"/>',
   office:
     '<path d="M14 3v5h5"/><path d="M14 3H6a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M9 14h7m0 0-2-2m2 2-2 2"/>',
+  pdfoffice:
+    '<path d="M14 3v5h5"/><path d="M14 3H6a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M16 14H9m0 0 2-2m-2 2 2 2"/>',
   ocr: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9.5h8M8 13.5h5"/>',
 };

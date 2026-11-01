@@ -12,6 +12,7 @@ export type ToolId =
   | 'extract'
   | 'images'
   | 'office'
+  | 'pdfoffice'
   | 'ocr'
   | 'watermark'
   | 'pagenumbers'
@@ -42,11 +43,12 @@ export const catalog: ToolDef[] = [
   { id: 'compress', category: 'optimize', icon: 'compress', accept: PDF, multiple: false },
   { id: 'images', category: 'convert', icon: 'images', accept: IMAGES, multiple: true },
   { id: 'office', category: 'convert', icon: 'office', accept: '*', multiple: true },
+  { id: 'pdfoffice', category: 'convert', icon: 'pdfoffice', accept: PDF, multiple: false },
   {
     id: 'ocr',
     category: 'convert',
     icon: 'ocr',
-    accept: '.png,.jpg,.jpeg,.tif,.tiff',
+    accept: '.pdf,.png,.jpg,.jpeg,.tif,.tiff',
     multiple: true,
   },
   { id: 'watermark', category: 'edit', icon: 'watermark', accept: PDF, multiple: false },

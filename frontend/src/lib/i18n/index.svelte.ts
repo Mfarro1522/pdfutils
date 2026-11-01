@@ -1,6 +1,7 @@
 import { messages, type Locale, type MessageKey } from './messages';
 
-type CountKey = 'common.selectedFiles' | 'common.rejectedFiles';
+type CountKey =
+  'common.selectedFiles' | 'common.rejectedFiles' | 'tools.pdfoffice.pagesWithoutText';
 
 const STORAGE_KEY = 'pdfutils.locale';
 
