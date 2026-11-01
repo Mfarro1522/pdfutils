@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"pdfutils/internal/ext"
+	"pdfutils/internal/spool"
 	"pdfutils/internal/tools"
 	"pdfutils/internal/tools/compress"
 	"pdfutils/internal/tools/extract"
@@ -18,6 +19,7 @@ import (
 	"pdfutils/internal/tools/office"
 	"pdfutils/internal/tools/organize"
 	"pdfutils/internal/tools/pagenumbers"
+	"pdfutils/internal/tools/pdfoffice"
 	"pdfutils/internal/tools/protect"
 	"pdfutils/internal/tools/rotate"
 	"pdfutils/internal/tools/split"
@@ -26,11 +28,12 @@ import (
 )
 
 func TestRegistryWithRealTools(t *testing.T) {
+	jobs := spool.NewStore()
 	all := []tools.Tool{
 		merge.New(), split.New(), compress.New(), rotate.New(),
 		organize.New(), images.New(), watermark.New(), pagenumbers.New(),
 		protect.New(), unlock.New(), extract.New(), metadata.New(),
-		office.New(), ocr.New(),
+		office.New(), pdfoffice.New(jobs), ocr.New(jobs),
 	}
 
 	r := tools.NewRegistry()

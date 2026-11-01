@@ -13,6 +13,7 @@ import (
 
 	"pdfutils/internal/ext"
 	"pdfutils/internal/fsout"
+	"pdfutils/internal/spool"
 	"pdfutils/internal/tools"
 	"pdfutils/internal/tools/compress"
 	"pdfutils/internal/tools/extract"
@@ -23,6 +24,7 @@ import (
 	"pdfutils/internal/tools/office"
 	"pdfutils/internal/tools/organize"
 	"pdfutils/internal/tools/pagenumbers"
+	"pdfutils/internal/tools/pdfoffice"
 	"pdfutils/internal/tools/protect"
 	"pdfutils/internal/tools/rotate"
 	"pdfutils/internal/tools/split"
@@ -35,12 +37,19 @@ const maxReadBytes = 100 << 20
 
 // App holds the state shared by all bound methods.
 type App struct {
-	ctx      context.Context
-	registry *tools.Registry
+	ctx       context.Context
+	registry  *tools.Registry
+	jobs      *spool.Store
+	pdfoffice *pdfoffice.Tool
+	ocr       *ocr.Tool
 }
 
 // New builds the app with every tool registered.
 func New() *App {
+	jobs := spool.NewStore()
+	pdfOffice := pdfoffice.New(jobs)
+	ocrTool := ocr.New(jobs)
+
 	r := tools.NewRegistry()
 	for _, t := range []tools.Tool{
 		merge.New(),
@@ -56,18 +65,25 @@ func New() *App {
 		extract.New(),
 		metadata.New(),
 		office.New(),
-		ocr.New(),
+		pdfOffice,
+		ocrTool,
 	} {
 		if err := r.Register(t); err != nil {
 			panic(fmt.Sprintf("app: register %s: %v", t.ID(), err))
 		}
 	}
-	return &App{registry: r}
+	return &App{registry: r, jobs: jobs, pdfoffice: pdfOffice, ocr: ocrTool}
 }
 
 // Startup is called by Wails once the runtime is ready.
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+}
+
+// Shutdown is called by Wails on exit: a job interrupted by closing the
+// window must not leave pages of the user's documents in the temp dir.
+func (a *App) Shutdown(_ context.Context) {
+	a.jobs.Close()
 }
 
 // ToolInfo describes a registered tool for the UI.
@@ -152,6 +168,37 @@ func (a *App) SaveImage(input, suffix, format string, index int, data []byte) (t
 		return tools.Result{}, fmt.Errorf("save image %d: %w", index, err)
 	}
 	return tools.Result{Outputs: []string{out}}, nil
+}
+
+// BeginJob starts a page-by-page job: the frontend renders each page
+// with pdf.js, sends it with ConvertPage or OCRPage, and finishes with
+// Run passing the job ID in the options. One call per page keeps the
+// frontend's memory flat.
+func (a *App) BeginJob() (string, error) {
+	return a.jobs.Begin()
+}
+
+// AbortJob discards a job that will not reach Run.
+func (a *App) AbortJob(job string) {
+	a.jobs.End(job)
+}
+
+// ConvertPage hands one extracted page (1-based index) to the PDF →
+// Word/PowerPoint job. Wails transports the images as base64.
+func (a *App) ConvertPage(job string, index int, page pdfoffice.Page) error {
+	return a.pdfoffice.AddPage(job, index, page)
+}
+
+// OCRPage recognizes one page (1-based index) rendered by the frontend
+// at the given resolution. It blocks for as long as Tesseract takes.
+func (a *App) OCRPage(job string, index, dpi int, lang string, image []byte) error {
+	return a.ocr.AddPage(job, index, dpi, lang, image)
+}
+
+// OCRLanguages lists the language packs Tesseract has installed: which
+// ones exist depends on the system, so the UI cannot hardcode them.
+func (a *App) OCRLanguages() ([]string, error) {
+	return ext.TesseractLangs()
 }
 
 // Externals reports which optional external binaries exist, so the UI

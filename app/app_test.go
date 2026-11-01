@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"pdfutils/internal/ext"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
+	"pdfutils/internal/tools/pdfoffice"
 )
 
 func TestToolsRegistryComplete(t *testing.T) {
@@ -18,7 +20,7 @@ func TestToolsRegistryComplete(t *testing.T) {
 	wantIDs := []string{
 		"merge", "split", "compress", "rotate", "organize", "images",
 		"watermark", "pagenumbers", "protect", "unlock", "extract",
-		"metadata", "office", "ocr",
+		"metadata", "office", "pdfoffice", "ocr",
 	}
 	if len(got) != len(wantIDs) {
 		t.Fatalf("Tools() returned %d entries, want %d", len(got), len(wantIDs))
@@ -134,5 +136,52 @@ func TestOpenFileErrorsOnMissingHandler(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	if err := New().OpenFile("/tmp/whatever"); err == nil || !strings.Contains(err.Error(), "xdg-open") {
 		t.Fatalf("want xdg-open error, got %v", err)
+	}
+}
+
+func TestPageJobBindings(t *testing.T) {
+	a := New()
+	t.Cleanup(func() { a.Shutdown(context.Background()) })
+
+	input := filepath.Join(t.TempDir(), "doc.pdf")
+	if err := os.WriteFile(input, testpdf.Build(1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	job, err := a.BeginJob()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := pdfoffice.Page{Width: 612, Height: 792, Runs: []pdfoffice.Run{{Text: "hola", X: 72, Y: 100, Width: 20, Size: 12}}}
+	if err := a.ConvertPage(job, 1, page); err != nil {
+		t.Fatal(err)
+	}
+	res, err := a.Run("pdfoffice", tools.Request{
+		Inputs:  []string{input},
+		Suffix:  "convertido",
+		Options: map[string]any{"job": job, "format": "docx"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Outputs) != 1 || filepath.Ext(res.Outputs[0]) != ".docx" {
+		t.Errorf("outputs = %v", res.Outputs)
+	}
+
+	other, err := a.BeginJob()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.AbortJob(other)
+	if err := a.ConvertPage(other, 1, page); err == nil {
+		t.Error("an aborted job took a page")
+	}
+	if err := a.OCRPage("nope", 1, 150, "spa", []byte("x")); err == nil {
+		t.Error("OCR on an unknown job")
+	}
+}
+
+func TestOCRLanguagesBinding(t *testing.T) {
+	if _, err := New().OCRLanguages(); err != nil {
+		t.Errorf("OCRLanguages: %v", err)
 	}
 }

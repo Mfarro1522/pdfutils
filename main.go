@@ -35,6 +35,7 @@ func main() {
 			a.Startup(ctx)
 			slog.Info("startup ready", "elapsed", time.Since(startedAt).String())
 		},
+		OnShutdown: a.Shutdown,
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop: true,
 			// Must stay false: on Linux it calls gtk_drag_dest_unset on the
