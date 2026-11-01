@@ -1,7 +1,20 @@
 // Typed wrappers around the generated Wails bindings.
-import { Externals, OpenFile, OpenFolder, Run, SaveImage, Tools } from '../../wailsjs/go/app/App';
+import {
+  AbortJob,
+  BeginJob,
+  ConvertPage,
+  Externals,
+  OCRLanguages,
+  OCRPage,
+  OpenFile,
+  OpenFolder,
+  Run,
+  SaveImage,
+  Tools,
+} from '../../wailsjs/go/app/App';
 import { app } from '../../wailsjs/go/models';
 import { bytesToBase64 } from './base64';
+import type { PagePayload } from './pdfextract';
 
 export type ToolResult = {
   Outputs: string[];
@@ -44,6 +57,52 @@ export function saveImage(
   bytes: Uint8Array,
 ): Promise<ToolResult> {
   return saveImageBinding(input, suffix, format, index, bytesToBase64(bytes));
+}
+
+/** Starts a page-by-page job and returns its ID. */
+export function beginJob(): Promise<string> {
+  return BeginJob();
+}
+
+/** Discards a job that will not reach Run. */
+export function abortJob(job: string): Promise<void> {
+  return AbortJob(job);
+}
+
+/** Hands one extracted page (1-based index) to a PDF → Office job. */
+export function convertPage(job: string, index: number, page: PagePayload): Promise<void> {
+  // The generated class types image data as number[], but Wails
+  // transports []byte as a base64 string; alias the real shape.
+  const binding = ConvertPage as unknown as (
+    job: string,
+    index: number,
+    page: PagePayload,
+  ) => Promise<void>;
+  return binding(job, index, page);
+}
+
+/** Recognizes one rendered page (1-based index) of an OCR job. */
+export function ocrPage(
+  job: string,
+  index: number,
+  dpi: number,
+  lang: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  // Same base64 transport as saveImage.
+  const binding = OCRPage as unknown as (
+    job: string,
+    index: number,
+    dpi: number,
+    lang: string,
+    base64: string,
+  ) => Promise<void>;
+  return binding(job, index, dpi, lang, bytesToBase64(bytes));
+}
+
+/** The language packs Tesseract has installed. */
+export function ocrLanguages(): Promise<string[]> {
+  return OCRLanguages();
 }
 
 export async function toolsAvailability(): Promise<Record<string, AvailabilityInfo>> {

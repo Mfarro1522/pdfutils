@@ -16,15 +16,27 @@ export interface LoadedPdf {
   destroy: () => Promise<void>;
 }
 
-export async function openPdf(bytes: Uint8Array): Promise<LoadedPdf> {
+/**
+ * Opens a document. `fontInfo` keeps each font's real name, which the
+ * Office conversion needs and thumbnails would only pay memory for.
+ */
+export async function openPdf(
+  bytes: Uint8Array,
+  { fontInfo = false }: { fontInfo?: boolean } = {},
+): Promise<LoadedPdf> {
   // pdf.js transfers the buffer, so hand it a copy we can drop.
-  const task = pdfjs.getDocument({ data: bytes.slice() });
+  const task = pdfjs.getDocument({ data: bytes.slice(), fontExtraProperties: fontInfo });
   const doc = await task.promise;
   return {
     doc,
     numPages: doc.numPages,
     destroy: () => task.destroy(),
   };
+}
+
+/** True if pdf.js refused to open a document for lack of a password. */
+export function isPasswordError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'PasswordException';
 }
 
 export async function renderPageToBlob(
