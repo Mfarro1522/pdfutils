@@ -9,19 +9,21 @@ equipo.
 - **Organizar:** unir, dividir (rangos o página a página), organizar
   páginas, rotar, extraer páginas
 - **Optimizar:** comprimir (pdfcpu; Ghostscript opcional)
-- **Convertir:** PDF ↔ imágenes, Office → PDF (LibreOffice), OCR
-  (Tesseract)
+- **Convertir:** PDF ↔ imágenes, PDF → Word y PowerPoint (sin dependencias),
+  Office → PDF (LibreOffice), OCR de imágenes y PDF escaneados (Tesseract)
 - **Editar:** marca de agua, numerar páginas, metadatos
 - **Seguridad:** proteger y desbloquear con contraseña
 
 Las herramientas con dependencia externa se detectan al arrancar y se
-muestran deshabilitadas si falta el binario.
+muestran deshabilitadas si falta el binario. Cada idioma del OCR es un paquete
+del sistema: para español, `tesseract-data-spa` en Arch o `tesseract-ocr-spa`
+en Debian y Ubuntu.
 
 ## Stack
 
 - [Wails v2](https://wails.io) (Go + webview del sistema)
 - [pdfcpu](https://github.com/pdfcpu/pdfcpu) como motor PDF (Apache 2.0)
-- Svelte 5 + TypeScript + Vite en el frontend, con pdf.js para miniaturas
+- Svelte 5 + TypeScript + Vite en el frontend, con pdf.js para el render de páginas
 
 ## Desarrollo
 

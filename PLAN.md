@@ -8,18 +8,18 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 
 | Aspecto | Decisión |
 |---|---|
-| Plataforma | Linux primero; stack multiplataforma para Windows/macOS más adelante |
+| Plataforma | Linux. Windows descartado por ahora (el stack lo permitiría); macOS descartado |
 | Shell de escritorio | [Wails v2](https://wails.io) (Go + webview del sistema) |
 | Motor PDF | [pdfcpu](https://github.com/pdfcpu/pdfcpu) (Go puro, Apache 2.0) |
 | Frontend | Svelte 5 + TypeScript + Vite |
-| Render de páginas | [pdf.js](https://mozilla.github.io/pdf.js/) en el frontend (miniaturas y PDF→imagen) |
+| Render de páginas | [pdf.js](https://mozilla.github.io/pdf.js/) en el frontend (miniaturas, PDF→imagen, PDF→Office y OCR de PDF) |
 | Estilos | CSS con design tokens (variables CSS), modo claro/oscuro, sin frameworks CSS |
-| Dependencias externas | Opcionales (Ghostscript, LibreOffice, Tesseract), detectadas al ejecutarse |
+| Dependencias externas | Opcionales (Ghostscript, LibreOffice para Office → PDF, Tesseract), detectadas al ejecutarse. PDF → Office no necesita ninguna |
 | Ejecución | Síncrona en Go; la UI espera la promesa de Wails mostrando un spinner |
 | Salida | Junto al original con sufijo (`_unido`, `_comprimido`…); nunca sobrescribe |
 | Distribución | AppImage; mientras tanto, `scripts/install.sh` / `scripts/uninstall.sh` (instalación manual offline en `~/.local`) |
 | Idioma | Docs en español, código en inglés, UI con i18n es/en |
-| Licencia | MIT (repo privado por ahora) |
+| Licencia | MIT; el repo sigue privado |
 
 Detalle en:
 - [`docs/architecture.md`](docs/architecture.md)
@@ -49,19 +49,51 @@ Criterio de salida: las 6 herramientas funcionan, los tests pasan, se cumplen lo
 Marca de agua, numerar páginas, proteger/desbloquear con contraseña, extraer páginas, metadatos.
 
 ### Fase 3 — Herramientas con dependencias opcionales ✅
-- Office ↔ PDF (LibreOffice)
+- Office → PDF (LibreOffice)
 - OCR (Tesseract)
 - Compresión avanzada (Ghostscript)
 
-### Fase 4 — Pulido y plataformas
-Firma, editor simple, builds de Windows y macOS, decidir licencia pública.
+Las tres herramientas se registran siempre y quedan deshabilitadas con aviso
+si falta el binario.
 
-Pendiente: la firma digital no la cubre pdfcpu (haría falta una librería
-de firma); Windows se puede compilar en cruz desde Linux, macOS requiere
-hardware Apple; la licencia pública es decisión del autor. Las tres
-herramientas de la Fase 3 se registran siempre y quedan deshabilitadas
-con aviso si falta el binario; el OCR acepta imágenes (PNG/JPG/TIFF) —
-PDF escaneado → OCR quedará para cuando haya rasterizado en Go.
+### Fase 4 — PDF → Office y OCR de PDF escaneados ✅
+- **PDF → PowerPoint:** una diapositiva por página, con cuadros de texto
+  editables en su sitio y las figuras como imágenes.
+- **PDF → Word:** párrafos, títulos, listas, cabeceras e imágenes, con el
+  texto refluido. Las tablas quedan como texto alineado con tabulaciones;
+  convertirlas en tablas reales se hará solo si PDF reales lo piden.
+- **OCR de PDF escaneados** (baja prioridad, ya hecho): pdf.js renderiza las
+  páginas sin texto y Tesseract las lee. No hace falta rasterizado en Go.
+
+## Decisiones de alcance
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Conversor PDF → Office | Propio (pdf.js + biblioteca estándar de Go) | LibreOffice es pesado y queda solo para Office → PDF |
+| Formatos de PDF → Office | Solo Word y PowerPoint | Son los únicos que se usan |
+| Firma | Descartada | No se usa; si hiciera falta, la web de Adobe |
+| Editor de PDF | Descartado | Los PDF propios salen de un archivo editable |
+| macOS | Descartado | No se usa ni se planea usar |
+| Windows | Descartado por ahora | Apenas se usa; el stack permitiría retomarlo |
+| HTML → PDF y otros formatos | No se hacen | El navegador ya imprime a PDF |
+| Licencia y repo | MIT, repo privado | Las decisiones siguen los gustos del autor |
+
+## Límites conocidos de PDF → Office
+
+Un PDF solo guarda glifos en posiciones, así que la estructura se deduce:
+
+- Validado con los esquemas ISO 29500, LibreOffice y WebKitGTK; **no probado
+  en Word ni PowerPoint reales**.
+- Word: una sola columna refluida; las notas al pie quedan como texto donde
+  estaban; no se trasladan sombreados, filetes, subrayados, enlaces ni valores
+  de formularios; un texto con dos colores y la misma fuente toma uno solo.
+- Un diagrama de líneas y flechas sin pie («Figura N») puede perder sus trazos
+  en Word; su texto se conserva. En PowerPoint se conserva completo.
+- PowerPoint: tablas como un cuadro por celda; una fuente que no esté instalada
+  cambia los anchos y puede solapar cuadros.
+- Escaneados: el texto hereda los errores del OCR y no tiene negritas ni títulos
+  reales. En PowerPoint los cuadros tapan el escaneo y pueden dejar restos de él
+  en los bordes.
 
 ## Presupuestos de rendimiento
 
@@ -72,4 +104,4 @@ PDF escaneado → OCR quedará para cuando haya rasterizado en Go.
 | RAM en reposo (PSS del árbol de procesos) | < 350 MB |
 | Unir 10 PDFs de 10 páginas | < 2 s |
 
-Baseline actualizado tras las Fases 1–3: [`docs/perf-baseline.md`](docs/perf-baseline.md).
+Baseline actualizado tras las Fases 1–4: [`docs/perf-baseline.md`](docs/perf-baseline.md).

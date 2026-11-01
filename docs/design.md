@@ -50,6 +50,6 @@ Viven en `frontend/src/styles/tokens.css` como variables CSS. Los componentes so
 
 ## Archivos de salida
 
-- Se guardan junto al primer archivo de entrada con un sufijo en el idioma de la UI: `informe_unido.pdf`, `informe_comprimido.pdf`.
+- Se guardan junto al primer archivo de entrada con un sufijo en el idioma de la UI: `informe_unido.pdf`, `informe_comprimido.pdf`, `informe_convertido.docx`, `informe_convertido.pptx`.
 - Si el nombre ya existe se añade `(2)`, `(3)`…
 - En compresión se muestra el tamaño antes y después y el porcentaje ahorrado.

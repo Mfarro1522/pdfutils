@@ -21,6 +21,7 @@
 │ internal/pdf/   Adaptador sobre pdfcpu (único paquete que lo importa)     │
 │ internal/ext/   Detección e invocación de binarios externos opcionales    │
 │ internal/fsout/ Nombres de salida con sufijo, sin sobrescribir            │
+│ internal/spool/ Carpetas temporales de los trabajos página a página       │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -37,10 +38,11 @@ pdfutils/
 │   │   └── <herramienta>/  # una carpeta por herramienta (merge, split,
 │   │                       # compress, rotate, organize, extract,
 │   │                       # images, watermark, pagenumbers, protect,
-│   │                       # unlock, metadata, office, ocr)
+│   │                       # unlock, metadata, office, pdfoffice, ocr)
 │   ├── pdf/                # wrapper de pdfcpu
 │   ├── ext/                # ghostscript, libreoffice, tesseract, xdg-open
 │   ├── fsout/              # rutas de salida (reservación atómica)
+│   ├── spool/              # trabajos página a página en carpetas temporales
 │   └── testpdf/            # generador de PDFs de prueba
 ├── scripts/                # gen-testdata, build-release, build-appimage…
 ├── testdata/               # PDFs de muestra para tests
@@ -78,6 +80,22 @@ type Tool interface {
 
 **Excepción:** PDF → imagen se renderiza con pdf.js en el frontend. Go solo recibe los bytes para escribirlos a disco mediante `fsout`.
 
+**Excepción:** PDF → Word/PowerPoint y OCR de PDF escaneados son trabajos página a página, porque solo el frontend sabe renderizar:
+
+1. `BeginJob` crea una carpeta temporal privada (`internal/spool`). Hay un solo trabajo a la vez; empezar otro descarta el anterior.
+2. Por cada página, el frontend llama a `ConvertPage` u `OCRPage`, que la dejan en disco. Así la memoria no crece con la longitud del documento y la UI muestra el progreso.
+3. `app.Run` monta la salida con `fsout` y cierra el trabajo. `AbortJob` lo descarta si el usuario falla antes; `Shutdown` limpia lo que quede.
+
+### Conversión PDF → Office
+
+- **Frontend (`lib/pdfextract.ts`, `lib/pageanalysis.ts`):** cada página se renderiza dos veces, con y sin texto. La diferencia da el color real del texto y el texto oculto (capas de OCR); lo que queda sin texto son los gráficos. Las regiones de tinta se clasifican en figuras, fondo o sombreados, sin confundir las tablas con dibujos gracias a que se ignoran los filetes. En Word, la figura absorbe sus etiquetas y, si hay un pie «Figura N», toda la tinta hasta el texto corrido.
+- **Go (`internal/tools/pdfoffice`):** recorte X-Y para columnas, líneas, párrafos, títulos, listas, alineación, cabeceras y pies repetidos, párrafos partidos entre páginas, y márgenes. Word recibe el texto refluido; PowerPoint, cada elemento donde estaba.
+- **Salida:** los paquetes OOXML se escriben a mano con `archive/zip` y `encoding/xml`. Dos rarezas de LibreOffice marcan el código: no lee entradas `Store` con descriptor de datos (todo va con `Deflate`) y parte las líneas de un cuadro con `wrap="none"` + `spAutoFit` (se usa `noAutofit`).
+
+### OCR de PDF escaneados
+
+El frontend detecta las páginas sin texto y envía a `OCRPage` solo esas, renderizadas a imagen. Tesseract genera un PDF por página; al final, `internal/pdf` extrae del original las páginas que ya tenían texto y las une con las reconocidas, en su orden. Esas páginas no se tocan. Los idiomas se piden a `tesseract --list-langs`, porque dependen del sistema.
+
 **Contrato de transporte:** Wails serializa los `[]byte` de Go como
 cadena base64 en ambas direcciones. El frontend codifica/decodifica
 explícitamente en `lib/base64.ts`; nada del resto del código toca los
@@ -88,8 +106,8 @@ bindings de bytes directamente.
 | Binario | Herramientas | Detección |
 |---|---|---|
 | `gs` (Ghostscript) | Compresión avanzada | `exec.LookPath` al arrancar |
-| `soffice` (LibreOffice) | Office ↔ PDF | `exec.LookPath` |
-| `tesseract` | OCR | `exec.LookPath` |
+| `soffice` (LibreOffice) | Office → PDF | `exec.LookPath` |
+| `tesseract` | OCR (imágenes y PDF escaneados). Cada idioma es un paquete del sistema, como `tesseract-data-spa` en Arch | `exec.LookPath` |
 
 - Si falta un binario, su herramienta aparece desactivada con un texto que explica cómo instalarlo.
 - Se invocan siempre con `exec.Command` y argumentos separados, nunca a través de una shell.
@@ -102,6 +120,8 @@ bindings de bytes directamente.
 | pdfcpu | qpdf, MuPDF | Go puro, sin cgo, licencia Apache |
 | pdf.js para el render | MuPDF (AGPL, cgo), Poppler | Licencia y cero dependencias nativas |
 | Svelte 5 | React, vanilla | Bundle mínimo |
-| Ejecución síncrona | Jobs async con progreso | Simplicidad; revisar si una operación supera ~3 s de forma habitual |
+| Ejecución síncrona | Jobs async con progreso | Simplicidad; las operaciones largas que nacen en el frontend avanzan página a página |
+| Conversor PDF → Office propio | LibreOffice, UniOffice (licencia comercial), pdf2docx (Python) | Sin dependencias nuevas ni binarios, offline y con el control del resultado |
+| OCR de PDF con render de pdf.js | Rasterizado en Go, Ghostscript | pdf.js ya está en la app; no añade dependencias |
 | AppImage | Flatpak, AUR, .deb | Un archivo, cualquier distro |
 | Instalador manual (`scripts/install.sh`) | Paquete del sistema, instalación con sudo | Offline, sin root, desinstalable; la versión sale de `git describe` |
