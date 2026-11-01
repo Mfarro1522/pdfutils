@@ -35,6 +35,41 @@ func TestDetectMissing(t *testing.T) {
 	}
 }
 
+func TestTesseractLangsSkipsHeaderAndHelperModels(t *testing.T) {
+	dir := fakePath(t, "")
+	script := "#!/bin/sh\necho 'List of available languages in \"/usr/share/tessdata/\" (4):'\n" +
+		"printf 'eng\\nosd\\nspa\\nequ\\n'\n"
+	if err := os.WriteFile(filepath.Join(dir, Tesseract), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := TesseractLangs()
+	if err != nil {
+		t.Fatalf("TesseractLangs: %v", err)
+	}
+	if len(got) != 2 || got[0] != "eng" || got[1] != "spa" {
+		t.Fatalf("got %v, want [eng spa]", got)
+	}
+}
+
+func TestTesseractLangsWithoutBinaryIsEmpty(t *testing.T) {
+	fakePath(t, "")
+	got, err := TesseractLangs()
+	if err != nil || len(got) != 0 {
+		t.Fatalf("got %v (%v), want an empty list", got, err)
+	}
+}
+
+func TestTesseractLangsReportsFailure(t *testing.T) {
+	dir := fakePath(t, "")
+	script := "#!/bin/sh\nexit 3\n"
+	if err := os.WriteFile(filepath.Join(dir, Tesseract), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := TesseractLangs(); err == nil {
+		t.Fatal("a failing tesseract must report the error")
+	}
+}
+
 func TestDetectAll(t *testing.T) {
 	fakePath(t, Tesseract)
 	got := DetectAll()

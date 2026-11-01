@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"fmt"
 	"os/exec"
+	"strings"
 )
 
 // Binary names of the optional external tools.
@@ -55,6 +56,30 @@ func Invoke(bin string, args ...string) (string, error) {
 		return out.String(), fmt.Errorf("ext: %s: %w: %s", bin, err, out.String())
 	}
 	return out.String(), nil
+}
+
+// TesseractLangs lists the language packs Tesseract can use. It leaves
+// out the "osd" and "equ" helper models, which are not text languages.
+// A missing binary yields an empty list, not an error: the OCR tool is
+// already shown as unavailable in that case.
+func TesseractLangs() ([]string, error) {
+	if !Detect(Tesseract) {
+		return []string{}, nil
+	}
+	out, err := Invoke(Tesseract, "--list-langs")
+	if err != nil {
+		return nil, err
+	}
+	langs := []string{}
+	for _, field := range strings.Split(out, "\n") {
+		lang := strings.TrimSpace(field)
+		// The header line ("List of available languages…") has spaces.
+		if lang == "" || strings.Contains(lang, " ") || lang == "osd" || lang == "equ" {
+			continue
+		}
+		langs = append(langs, lang)
+	}
+	return langs, nil
 }
 
 // OpenPath opens a file or directory with the desktop handler. It does
