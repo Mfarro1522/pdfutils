@@ -43,6 +43,7 @@
 
 <main class="tool">
   <DropZone
+    compact={files.length > 0}
     accept=".pdf,application/pdf"
     multiple
     onFiles={(incoming) => (files = [...files, ...incoming])}

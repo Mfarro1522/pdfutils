@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionBar from '../../components/ActionBar.svelte';
   import DropZone from '../../components/DropZone.svelte';
+  import FileCard from '../../components/FileCard.svelte';
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
@@ -29,7 +30,7 @@
 
 <main class="tool">
   {#if file}
-    <p class="filename">{file.name}</p>
+    <FileCard name={file.name} onremove={() => (file = null)} />
   {:else}
     <DropZone
       accept=".pdf,application/pdf"
@@ -48,7 +49,6 @@
           placeholder={t('tools.extract.pagesPlaceholder')}
         />
       </div>
-      <button class="link-btn" onclick={() => (file = null)}>{t('common.removeFile')}</button>
     </section>
   {/if}
   <ActionBar {busy}>

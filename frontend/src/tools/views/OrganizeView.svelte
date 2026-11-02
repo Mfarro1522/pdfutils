@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionBar from '../../components/ActionBar.svelte';
   import DropZone from '../../components/DropZone.svelte';
+  import FileCard from '../../components/FileCard.svelte';
   import Thumbnails from '../../components/Thumbnails.svelte';
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
@@ -32,7 +33,7 @@
 
 <main class="tool">
   {#if file}
-    <p class="filename">{file.name}</p>
+    <FileCard name={file.name} onremove={() => ((file = null), (order = []))} />
     <Thumbnails
       {file}
       {order}
@@ -46,9 +47,6 @@
       }}
       onremove={(index) => (order = order.filter((_, i) => i !== index))}
     />
-    <button class="link-btn" onclick={() => ((file = null), (order = []))}>
-      {t('common.removeFile')}
-    </button>
   {:else}
     <DropZone
       accept=".pdf,application/pdf"

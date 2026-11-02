@@ -30,7 +30,12 @@
 </script>
 
 <main class="tool">
-  <DropZone accept="*" multiple onFiles={(incoming) => (files = [...files, ...incoming])} />
+  <DropZone
+    accept="*"
+    multiple
+    compact={files.length > 0}
+    onFiles={(incoming) => (files = [...files, ...incoming])}
+  />
   {#if files.length}
     <FileList
       {files}

@@ -61,6 +61,7 @@
   </section>
 
   <DropZone
+    compact={files.length > 0}
     accept=".pdf,application/pdf"
     multiple={false}
     onFiles={(incoming) => (files = [incoming[0]!])}

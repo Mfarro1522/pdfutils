@@ -1,6 +1,7 @@
 <script lang="ts">
   import ActionBar from '../../components/ActionBar.svelte';
   import DropZone from '../../components/DropZone.svelte';
+  import FileCard from '../../components/FileCard.svelte';
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
@@ -53,7 +54,7 @@
 
 <main class="tool">
   {#if file}
-    <p class="filename">{file.name}</p>
+    <FileCard name={file.name} onremove={() => ((file = null), (current = null))} />
   {:else}
     <DropZone
       accept=".pdf,application/pdf"
@@ -115,10 +116,6 @@
           <input id="md-keywords" class="input" bind:value={keywords} />
         </div>
       {/if}
-
-      <button class="link-btn" onclick={() => ((file = null), (current = null))}>
-        {t('common.removeFile')}
-      </button>
     </section>
   {/if}
   <ActionBar {busy}>
@@ -138,13 +135,25 @@
 <style>
   dl {
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) 3fr;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  dl > div:last-child {
+    border-bottom: none;
   }
 
   dt {
-    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 

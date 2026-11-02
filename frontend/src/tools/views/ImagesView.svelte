@@ -102,6 +102,7 @@
   </section>
 
   <DropZone
+    compact={files.length > 0}
     accept={direction === 'toPdf' ? '.png,.jpg,.jpeg,image/png,image/jpeg' : '.pdf,application/pdf'}
     multiple={direction === 'toPdf'}
     onFiles={(incoming) =>

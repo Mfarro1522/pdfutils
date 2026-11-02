@@ -72,6 +72,7 @@
 
 <main class="tool">
   <DropZone
+    compact={files.length > 0}
     accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff"
     multiple
     onFiles={(incoming) => (files = mergeOcrSelection(files, incoming))}
