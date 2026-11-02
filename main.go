@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"pdfutils/app"
 )
@@ -24,13 +25,16 @@ func main() {
 	a := app.New()
 
 	err := wails.Run(&options.App{
-		Title:            "pdfutils",
-		Width:            1120,
-		Height:           760,
-		MinWidth:         800,
-		MinHeight:        560,
-		AssetServer:      &assetserver.Options{Assets: assets},
-		BackgroundColour: &options.RGBA{R: 247, G: 247, B: 248, A: 1},
+		Title:       "pdfutils",
+		Width:       1120,
+		Height:      760,
+		MinWidth:    800,
+		MinHeight:   560,
+		AssetServer: &assetserver.Options{Assets: assets},
+		// Fully transparent so the glass theme can show the desktop; every
+		// other theme paints an opaque canvas over it.
+		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
+		Linux:            &linux.Options{WindowIsTranslucent: true},
 		OnStartup: func(ctx context.Context) {
 			a.Startup(ctx)
 			slog.Info("startup ready", "elapsed", time.Since(startedAt).String())
