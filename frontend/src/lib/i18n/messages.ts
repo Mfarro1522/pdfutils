@@ -9,6 +9,9 @@ const es = {
     name: 'pdfutils',
     tagline: 'Tus PDFs, procesados 100 % en tu equipo.',
   },
+  home: {
+    title: 'Elige una herramienta',
+  },
   common: {
     back: 'Volver',
     comingSoon: 'Próximamente',
@@ -17,6 +20,8 @@ const es = {
     dropHint: 'o pulsa para elegirlos',
     clear: 'Quitar todos',
     removeFile: 'Quitar',
+    dismiss: 'Cerrar',
+    page: 'Página',
     moveUp: 'Subir',
     moveDown: 'Bajar',
     selectedFiles: (n: number) =>
@@ -27,6 +32,9 @@ const es = {
     themeLight: 'Tema claro',
     themeDark: 'Tema oscuro',
     themeAuto: 'Tema automático',
+    themeTerminal: 'Tema terminal',
+    themeArcade: 'Tema arcade',
+    themeGlass: 'Tema cristal',
     toggleLanguage: 'Cambiar idioma',
     openFile: 'Abrir archivo',
     openFolder: 'Abrir carpeta',
@@ -242,6 +250,9 @@ const en: Messages = {
     name: 'pdfutils',
     tagline: 'Your PDFs, processed 100 % on your machine.',
   },
+  home: {
+    title: 'Choose a tool',
+  },
   common: {
     back: 'Back',
     comingSoon: 'Coming soon',
@@ -250,6 +261,8 @@ const en: Messages = {
     dropHint: 'or click to browse',
     clear: 'Remove all',
     removeFile: 'Remove',
+    dismiss: 'Dismiss',
+    page: 'Page',
     moveUp: 'Move up',
     moveDown: 'Move down',
     selectedFiles: (n: number) => (n === 1 ? '1 file selected' : `${n} files selected`),
@@ -259,6 +272,9 @@ const en: Messages = {
     themeLight: 'Light theme',
     themeDark: 'Dark theme',
     themeAuto: 'Automatic theme',
+    themeTerminal: 'Terminal theme',
+    themeArcade: 'Arcade theme',
+    themeGlass: 'Glass theme',
     toggleLanguage: 'Change language',
     openFile: 'Open file',
     openFolder: 'Open folder',

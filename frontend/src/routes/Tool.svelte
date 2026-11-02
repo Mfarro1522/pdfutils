@@ -1,10 +1,11 @@
 <script lang="ts">
   import Header from '../components/Header.svelte';
+  import Icon from '../components/Icon.svelte';
   import ResultPanel from '../components/ResultPanel.svelte';
   import { t } from '../lib/i18n/index.svelte';
   import { goHome } from '../lib/router.svelte';
   import { ghostscriptAvailable, type ToolResult } from '../lib/run';
-  import { toolDef, toolNameKey } from '../tools/catalog';
+  import { toolDef } from '../tools/catalog';
   import CompressView from '../tools/views/CompressView.svelte';
   import ExtractView from '../tools/views/ExtractView.svelte';
   import ImagesView from '../tools/views/ImagesView.svelte';
@@ -91,7 +92,7 @@
 />
 
 {#if def}
-  <Header title={t(toolNameKey(def.id))} back={true} />
+  <Header tool={def} back={true} />
   {#if result}
     <main class="tool">
       <ResultPanel {result} onanother={() => (result = null)} />
@@ -102,10 +103,16 @@
       <View {run} {busy} {gsAvailable} />
     {/if}
     {#if error}
-      <p class="error" role="alert">
-        <strong>{t('common.errorTitle')}</strong>
-        {error}
-      </p>
+      <div class="error" role="alert">
+        <Icon name="alert" size={20} />
+        <p>
+          <strong>{t('common.errorTitle')}</strong>
+          {error}
+        </p>
+        <button class="btn-icon" onclick={() => (error = '')} aria-label={t('common.dismiss')}>
+          <Icon name="x" size={16} />
+        </button>
+      </div>
     {/if}
   {/if}
 {:else}
@@ -116,14 +123,38 @@
 {/if}
 
 <style>
+  /* Floats above the action bar so it never pushes the view around. */
   .error {
-    position: sticky;
-    bottom: var(--space-8);
-    margin: 0 var(--space-5);
-    padding: var(--space-3);
-    background: var(--color-danger);
-    color: var(--color-on-danger);
+    position: fixed;
+    z-index: 20;
+    bottom: calc(var(--space-8) + var(--space-3));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(48rem - 2 * var(--space-5), 100vw - 2 * var(--space-5));
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    background: var(--color-danger-soft);
+    color: var(--color-text);
+    border: 1px solid var(--color-danger);
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
     font-size: var(--text-sm);
+  }
+
+  .error > :global(svg) {
+    flex: none;
+    color: var(--color-danger);
+  }
+
+  .error p {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .error strong {
+    display: block;
   }
 </style>

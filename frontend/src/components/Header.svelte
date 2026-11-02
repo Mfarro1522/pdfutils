@@ -3,16 +3,22 @@
   import { localeNames } from '../lib/i18n/messages';
   import { goHome } from '../lib/router.svelte';
   import { cycleTheme, theme } from '../lib/theme.svelte';
+  import { toolDescKey, toolNameKey, type ToolDef } from '../tools/catalog';
+  import BrandMark from './BrandMark.svelte';
+  import Icon from './Icon.svelte';
+  import ToolIcon from './ToolIcon.svelte';
 
-  let { title = '', back = false }: { title?: string; back?: boolean } = $props();
+  let { tool, back = false }: { tool?: ToolDef; back?: boolean } = $props();
 
-  const themeLabelKey = $derived(
-    theme.value === 'auto'
-      ? ('common.themeAuto' as const)
-      : theme.value === 'light'
-        ? ('common.themeLight' as const)
-        : ('common.themeDark' as const),
-  );
+  const themeLooks = {
+    auto: { label: 'common.themeAuto', icon: 'contrast' },
+    light: { label: 'common.themeLight', icon: 'sun' },
+    dark: { label: 'common.themeDark', icon: 'moon' },
+    terminal: { label: 'common.themeTerminal', icon: 'terminal' },
+    arcade: { label: 'common.themeArcade', icon: 'gamepad' },
+    glass: { label: 'common.themeGlass', icon: 'glass' },
+  } as const;
+  const look = $derived(themeLooks[theme.value]);
   const nextLocale = $derived(i18n.locale === 'es' ? 'en' : 'es');
 
   function toggleLanguage(): void {
@@ -22,64 +28,100 @@
 
 <header class="header">
   {#if back}
-    <button class="back" onclick={goHome}>{t('common.back')}</button>
+    <button class="btn-ghost btn-sm back" onclick={goHome}>
+      <Icon name="arrowLeft" size={16} />
+      {t('common.back')}
+    </button>
+    <span class="divider"></span>
+  {:else}
+    <span class="brand">
+      <BrandMark />
+      {t('app.name')}
+    </span>
   {/if}
-  {#if title}
-    <h1 class="title">{title}</h1>
+  {#if tool}
+    <ToolIcon icon={tool.icon} category={tool.category} size="sm" />
+    <div class="heading">
+      <h1>{t(toolNameKey(tool.id))}</h1>
+      <p class="desc">{t(toolDescKey(tool.id))}</p>
+    </div>
   {/if}
   <div class="spacer"></div>
   <button
-    class="chip"
+    class="btn-ghost btn-sm"
     onclick={cycleTheme}
-    aria-label={t('common.toggleTheme')}
+    aria-label="{t('common.toggleTheme')}: {t(look.label)}"
     title={t('common.toggleTheme')}
   >
-    {t(themeLabelKey)}
+    <Icon name={look.icon} size={16} />
+    {t(look.label)}
   </button>
   <button
-    class="chip"
+    class="btn-ghost btn-sm"
     onclick={toggleLanguage}
     aria-label={t('common.toggleLanguage')}
     title={t('common.toggleLanguage')}
   >
+    <Icon name="globe" size={16} />
     {localeNames[nextLocale]}
   </button>
 </header>
 
 <style>
   .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-5);
+    min-height: var(--space-8);
+    padding: var(--space-2) var(--space-5);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    letter-spacing: var(--tracking-tight);
   }
 
   .back {
-    color: var(--color-primary);
-    font-size: var(--text-sm);
+    margin-left: calc(-1 * var(--space-2));
   }
 
-  .title {
-    font-size: var(--text-lg);
+  .divider {
+    width: 1px;
+    height: var(--space-5);
+    background: var(--color-border);
+  }
+
+  .heading {
+    min-width: 0;
+  }
+
+  h1 {
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: normal;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .desc {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .spacer {
     flex: 1;
-  }
-
-  .chip {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    padding: var(--space-1) var(--space-2);
-    transition:
-      color var(--duration-fast) var(--ease),
-      border-color var(--duration-fast) var(--ease);
-  }
-
-  .chip:hover {
-    color: var(--color-text);
-    border-color: var(--color-text-muted);
   }
 </style>

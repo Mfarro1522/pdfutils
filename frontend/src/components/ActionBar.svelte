@@ -16,14 +16,22 @@
 </footer>
 
 <style>
+  /* Rests at the bottom of the window; content fades out beneath it. */
   .actionbar {
     position: sticky;
     bottom: 0;
+    margin-top: auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-4);
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-5) 0 var(--space-4);
+    background: var(--actionbar-bg);
+    pointer-events: none;
+  }
+
+  .actionbar :global(*) {
+    pointer-events: auto;
   }
 
   .busy {
@@ -39,8 +47,16 @@
     height: 1em;
     border: 2px solid var(--color-border);
     border-top-color: var(--color-primary);
-    border-radius: 50%;
-    animation: spin var(--duration-fast) linear infinite;
+    border-radius: var(--radius-full);
+    animation: spin var(--duration-spin) linear infinite;
+  }
+
+  /* The global reduced-motion rule would turn this into a strobe. */
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation: none !important;
+      border-top-color: var(--color-border-strong);
+    }
   }
 
   @keyframes spin {

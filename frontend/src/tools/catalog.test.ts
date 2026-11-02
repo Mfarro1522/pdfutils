@@ -25,6 +25,17 @@ describe('catalog', () => {
     }
   });
 
+  it('keeps the home grid in full rows of five', () => {
+    let filled = 0;
+    for (const category of categories) {
+      const size = catalog.filter((tool) => tool.category === category).length;
+      // A category must fit in what is left of the current row.
+      expect(size).toBeLessThanOrEqual(5 - filled);
+      filled = (filled + size) % 5;
+    }
+    expect(filled).toBe(0);
+  });
+
   it('every tool has an icon', () => {
     for (const tool of catalog) {
       expect(Object.keys(icons)).toContain(tool.icon);

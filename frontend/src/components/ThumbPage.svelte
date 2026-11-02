@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import { renderPageToBlob, type PDFDocumentProxy } from '../lib/pdfjs';
 
   let { doc, page }: { doc: PDFDocumentProxy; page: number } = $props();
+
+  // Roughly 2x the displayed width, so thumbnails stay sharp on HiDPI.
+  const THUMB_SCALE = 0.5;
 
   let el = $state<HTMLElement | null>(null);
   let src = $state('');
@@ -14,7 +18,7 @@
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      void renderPageToBlob(doc, page, 0.22, 'image/png')
+      void renderPageToBlob(doc, page, THUMB_SCALE, 'image/png')
         .then((blob) => {
           if (src) URL.revokeObjectURL(src);
           src = URL.createObjectURL(blob);
@@ -31,28 +35,27 @@
 
 <div bind:this={el} class="thumb">
   {#if src}
-    <img {src} alt="page {page}" />
+    <img {src} alt="{t('common.page')} {page}" />
   {:else}
-    <div class="placeholder" role="img" aria-label="page {page}"></div>
+    <div class="placeholder" role="img" aria-label="{t('common.page')} {page}"></div>
   {/if}
 </div>
 
 <style>
   .thumb {
     width: 100%;
+    border-radius: var(--radius-sm);
   }
 
+  /* White in both themes: this is the page itself, not UI chrome. */
   img,
   .placeholder {
     width: 100%;
     aspect-ratio: 210 / 297;
     object-fit: contain;
     border-radius: var(--radius-sm);
-    background: var(--color-bg);
+    background: var(--color-page);
+    box-shadow: var(--shadow-md);
     display: block;
-  }
-
-  .placeholder {
-    border: 1px dashed var(--color-border);
   }
 </style>
