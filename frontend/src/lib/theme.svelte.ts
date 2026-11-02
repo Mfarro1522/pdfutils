@@ -1,11 +1,18 @@
-export type Theme = 'light' | 'dark' | 'auto';
+import { tick } from 'svelte';
+
+export type Theme = 'auto' | 'light' | 'dark' | 'terminal' | 'arcade' | 'glass';
 
 const STORAGE_KEY = 'pdfutils.theme';
+const THEMES: readonly Theme[] = ['auto', 'light', 'dark', 'terminal', 'arcade', 'glass'];
+
+function isTheme(value: string | null): value is Theme {
+  return THEMES.includes(value as Theme);
+}
 
 function initialTheme(): Theme {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark' || stored === 'auto') return stored;
+    if (isTheme(stored)) return stored;
   } catch {
     // Storage unavailable: follow the system preference.
   }
@@ -28,9 +35,36 @@ export function setTheme(value: Theme): void {
   apply();
 }
 
+/**
+ * The theme after `current`. The plain theme that matches the system is
+ * left out of the cycle: it looks exactly like `auto`, so landing on it
+ * would make a click appear to do nothing.
+ */
+export function nextTheme(current: Theme, systemIsDark: boolean): Theme {
+  const order: Theme[] = ['auto', systemIsDark ? 'light' : 'dark', 'terminal', 'arcade', 'glass'];
+  // A stored plain theme matching the system sits where `auto` does.
+  const index = Math.max(order.indexOf(current), 0);
+  return order[(index + 1) % order.length];
+}
+
+function mediaMatches(query: string): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+}
+
 export function cycleTheme(): void {
-  const order: Theme[] = ['auto', 'light', 'dark'];
-  setTheme(order[(order.indexOf(theme.value) + 1) % order.length]);
+  const next = nextTheme(theme.value, mediaMatches('(prefers-color-scheme: dark)'));
+  // A cross-fade avoids an abrupt brightness jump between themes.
+  if (
+    typeof document.startViewTransition === 'function' &&
+    !mediaMatches('(prefers-reduced-motion: reduce)')
+  ) {
+    document.startViewTransition(async () => {
+      setTheme(next);
+      await tick();
+    });
+    return;
+  }
+  setTheme(next);
 }
 
 apply();

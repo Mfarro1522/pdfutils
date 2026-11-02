@@ -6,7 +6,8 @@
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
 - **Sin red:** ningún paquete puede abrir conexiones de red. Una dependencia nueva que lo haga se rechaza.
 - **Dependencias mínimas:** cada dependencia nueva se justifica en el PR. Se prefiere la stdlib.
-- **Licencias compatibles con MIT:** se aceptan MIT, BSD y Apache 2.0. GPL y AGPL están prohibidas en el binario.
+- **Licencias compatibles con MIT:** se aceptan MIT, BSD y Apache 2.0, y SIL OFL 1.1 solo para fuentes. GPL y AGPL están prohibidas en el binario.
+- **Fuentes incluidas:** solo Press Start 2P (OFL 1.1, unos 12,5 KB), para el tema Arcade: ninguna fuente de píxeles viene instalada de serie. Su licencia se distribuye en `frontend/public/licenses/`.
 
 ## Go
 

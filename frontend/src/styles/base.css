@@ -6,13 +6,45 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background-color: var(--color-canvas);
+  text-shadow: var(--text-shadow);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fixed theme layers: a backdrop behind the app, an overlay above it. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+body::before {
+  z-index: -1;
+  background: var(--app-backdrop);
+}
+
+body::after {
+  z-index: 100;
+  background: var(--app-overlay);
+}
+
+/* Full-height shell: the action bar rests at the bottom of the window. */
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
@@ -25,10 +57,17 @@ h3 {
 h1 {
   font-size: var(--text-xl);
   font-weight: 700;
+  letter-spacing: var(--tracking-tight);
 }
 
 h2 {
   font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+h3 {
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -60,6 +99,11 @@ button:disabled {
   outline-offset: 2px;
 }
 
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
 .muted {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -68,89 +112,275 @@ button:disabled {
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Layout shared by the tool views. */
 .tool {
-  max-width: 45rem;
+  flex: 1;
+  width: 100%;
+  max-width: 48rem;
   margin: 0 auto;
-  padding: var(--space-5);
+  padding: var(--space-5) var(--space-5) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  animation: view-in var(--duration-base) var(--ease);
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .panel.options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-.filename {
-  color: var(--color-text-muted);
+/* Category tint, consumed by icon tiles and category markers. */
+[data-category='organize'] {
+  --accent: var(--cat-organize);
+  --accent-soft: var(--cat-organize-soft);
+}
+
+[data-category='optimize'] {
+  --accent: var(--cat-optimize);
+  --accent-soft: var(--cat-optimize-soft);
+}
+
+[data-category='convert'] {
+  --accent: var(--cat-convert);
+  --accent-soft: var(--cat-convert-soft);
+}
+
+[data-category='edit'] {
+  --accent: var(--cat-edit);
+  --accent-soft: var(--cat-edit-soft);
+}
+
+[data-category='security'] {
+  --accent: var(--cat-security);
+  --accent-soft: var(--cat-security-soft);
+}
+
+/* Buttons. */
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  font-weight: 600;
   font-size: var(--text-sm);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
 }
 
 .btn-primary {
+  padding: 0 var(--space-5);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-5);
-  font-weight: 600;
-  transition: background-color var(--duration-fast) var(--ease);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:disabled {
-  opacity: 0.5;
+  background: var(--color-sunken);
+  color: var(--color-text-muted);
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-sunken);
+}
+
+.btn-ghost {
+  color: var(--color-text-muted);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--color-sunken);
+  color: var(--color-text);
+}
+
+.btn-sm {
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--color-sunken);
+  color: var(--color-text);
+}
+
+.btn-icon:disabled {
+  opacity: 0.35;
 }
 
 .link-btn {
   color: var(--color-primary);
   font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.link-btn:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 /* Form fields shared by the tool option panels. */
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-.field > label {
+.field > label,
+.field > .label {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font-weight: 500;
+  color: var(--color-text);
 }
 
 .input,
-.field input,
+.field input:not([type='radio'], [type='range']),
 .field select {
   font: inherit;
+  font-size: var(--text-sm);
+  min-height: var(--size-control);
   color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
 }
 
+.input:hover,
+.field input:not([type='radio'], [type='range']):hover,
+.field select:hover {
+  border-color: var(--color-text-muted);
+}
+
+.input:focus,
+.field input:not([type='radio'], [type='range']):focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--ring);
+}
+
+.field select {
+  appearance: none;
+  padding-right: var(--space-7);
+  background-image: var(--icon-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+}
+
+.field input[type='range'] {
+  accent-color: var(--color-primary);
+  margin: 0;
+  height: var(--size-control-sm);
+}
+
+/* Radio groups render as segmented controls; the native inputs stay
+   focusable, so arrow-key navigation keeps working. */
 .field .radio-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  align-self: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-sunken);
+  border-radius: var(--radius-md);
 }
 
 .field .radio-row label {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text);
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.field .radio-row label:hover {
+  color: var(--color-text);
+}
+
+.field .radio-row label:has(input:checked) {
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.field .radio-row label:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.field .radio-row input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+/* Keep the theme button clickable while themes cross-fade. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: var(--duration-base);
 }
 
 @media (prefers-reduced-motion: reduce) {

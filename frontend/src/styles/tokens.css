@@ -3,22 +3,58 @@
  * shadows. Components must consume these variables, never literals.
  *
  * Light is the default. Dark applies via prefers-color-scheme unless
- * the user forces a theme through html[data-theme].
+ * the user forces a theme through html[data-theme]. The terminal, arcade
+ * and glass themes override these tokens here; the rules that give them
+ * their character live in themes.css and only consume tokens.
  */
 :root {
-  --color-bg: #f7f7f8;
+  color-scheme: light;
+
+  /* Warm paper neutrals. */
+  --color-bg: #f6f4f1;
   --color-surface: #ffffff;
-  --color-text: #1f2328;
-  --color-text-muted: #59626e;
-  --color-primary: #d64533;
-  --color-primary-hover: #b93a2a;
+  --color-sunken: #eeebe6;
+  --color-raised: #ffffff;
+  /* PDF pages stay white in both themes. */
+  --color-page: #ffffff;
+  --color-text: #1e1b18;
+  --color-text-muted: #5f5952;
+  --color-border: #e1dcd5;
+  --color-border-strong: #928a80;
+  /* What the window paints; glass makes it translucent. */
+  --color-canvas: var(--color-bg);
+
+  /* The only action color. */
+  --color-primary: #c83b2a;
+  --color-primary-hover: #ad3123;
+  --color-primary-soft: #fbe9e5;
   --color-on-primary: #ffffff;
+  --color-focus: #c83b2a;
+
   --color-danger: #b3261e;
+  --color-danger-soft: #fbe8e6;
   --color-on-danger: #ffffff;
-  --color-success: #1a7f37;
+  --color-success: #17784a;
+  --color-success-soft: #e0f3e8;
   --color-on-success: #ffffff;
-  --color-border: #d0d4da;
-  --color-focus: #d64533;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fbefd9;
+
+  /* Brand mark: same coral as the app icon in both themes. */
+  --color-brand: #d64533;
+  --color-on-brand: #ffffff;
+
+  /* Category tints: they decorate icons and never mark actions. */
+  --cat-organize: #c43e2d;
+  --cat-organize-soft: #fbe9e5;
+  --cat-optimize: #99580a;
+  --cat-optimize-soft: #fbefd9;
+  --cat-convert: #2563b8;
+  --cat-convert-soft: #e4eefb;
+  --cat-edit: #6d4bc3;
+  --cat-edit-soft: #eee9fb;
+  --cat-security: #17784a;
+  --cat-security-soft: #e0f3e8;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -30,56 +66,358 @@
   --space-8: 64px;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.5rem;
+  --tracking-tight: -0.015em;
+  --tracking-label: 0.06em;
+
+  --size-control: 40px;
+  --size-control-sm: 32px;
+  --size-tile-sm: 32px;
+  --size-tile-md: 40px;
+  --size-tile-lg: 56px;
 
   --radius-sm: 6px;
   --radius-md: 10px;
-  --shadow-sm: 0 1px 2px rgba(23, 26, 33, 0.08);
-  --shadow-md: 0 4px 12px rgba(23, 26, 33, 0.14);
+  --radius-lg: 14px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(49, 38, 25, 0.07);
+  --shadow-md: 0 6px 16px -4px rgba(49, 38, 25, 0.16);
+  --shadow-lg: 0 12px 32px -8px rgba(49, 38, 25, 0.28);
+  --ring: 0 0 0 3px var(--color-primary-soft);
+
+  /* Theme layers: fixed backdrop and overlay, surface material, and the
+     fade beneath the action bar. */
+  --app-backdrop: none;
+  --app-overlay: none;
+  --surface-filter: none;
+  --text-shadow: none;
+  --actionbar-bg: linear-gradient(to bottom, transparent, var(--color-bg) var(--space-4));
 
   --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-spin: 800ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f5952' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --color-bg: #14161b;
-    --color-surface: #1e222a;
-    --color-text: #e6e9ee;
-    --color-text-muted: #9aa4b1;
+  :root:not([data-theme]),
+  :root[data-theme=''] {
+    color-scheme: dark;
+
+    --color-bg: #171513;
+    --color-surface: #211e1b;
+    --color-sunken: #2c2825;
+    --color-raised: #443e38;
+    --color-text: #f1ede7;
+    --color-text-muted: #aaa298;
+    --color-border: #37322d;
+    --color-border-strong: #7a7268;
+
     --color-primary: #ff7a68;
     --color-primary-hover: #ff9484;
-    --color-on-primary: #241712;
-    --color-danger: #ff8177;
-    --color-on-danger: #2a0f0c;
-    --color-success: #57d9a3;
-    --color-on-success: #0d3324;
-    --color-border: #343b46;
+    --color-primary-soft: #43231d;
+    --color-on-primary: #2a120d;
     --color-focus: #ff7a68;
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
+    --color-danger: #ff8177;
+    --color-danger-soft: #43201d;
+    --color-on-danger: #2a0f0c;
+    --color-success: #5fd29b;
+    --color-success-soft: #17302a;
+    --color-on-success: #0d3324;
+    --color-warning: #f0b45c;
+    --color-warning-soft: #36291a;
+
+    --cat-organize: #ff8d7c;
+    --cat-organize-soft: #3f231d;
+    --cat-optimize: #f0b45c;
+    --cat-optimize-soft: #36291a;
+    --cat-convert: #7db0f5;
+    --cat-convert-soft: #1c2b3e;
+    --cat-edit: #b39bf5;
+    --cat-edit-soft: #2a2440;
+    --cat-security: #64d39c;
+    --cat-security-soft: #17302a;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aaa298' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 
 :root[data-theme='dark'] {
-  --color-bg: #14161b;
-  --color-surface: #1e222a;
-  --color-text: #e6e9ee;
-  --color-text-muted: #9aa4b1;
+  color-scheme: dark;
+
+  --color-bg: #171513;
+  --color-surface: #211e1b;
+  --color-sunken: #2c2825;
+  --color-raised: #443e38;
+  --color-text: #f1ede7;
+  --color-text-muted: #aaa298;
+  --color-border: #37322d;
+  --color-border-strong: #7a7268;
+
   --color-primary: #ff7a68;
   --color-primary-hover: #ff9484;
-  --color-on-primary: #241712;
-  --color-danger: #ff8177;
-  --color-on-danger: #2a0f0c;
-  --color-success: #57d9a3;
-  --color-on-success: #0d3324;
-  --color-border: #343b46;
+  --color-primary-soft: #43231d;
+  --color-on-primary: #2a120d;
   --color-focus: #ff7a68;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
+  --color-danger: #ff8177;
+  --color-danger-soft: #43201d;
+  --color-on-danger: #2a0f0c;
+  --color-success: #5fd29b;
+  --color-success-soft: #17302a;
+  --color-on-success: #0d3324;
+  --color-warning: #f0b45c;
+  --color-warning-soft: #36291a;
+
+  --cat-organize: #ff8d7c;
+  --cat-organize-soft: #3f231d;
+  --cat-optimize: #f0b45c;
+  --cat-optimize-soft: #36291a;
+  --cat-convert: #7db0f5;
+  --cat-convert-soft: #1c2b3e;
+  --cat-edit: #b39bf5;
+  --cat-edit-soft: #2a2440;
+  --cat-security: #64d39c;
+  --cat-security-soft: #17302a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.7);
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aaa298' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Terminal: phosphor on black, ANSI category colors, no ornament. */
+:root[data-theme='terminal'] {
+  color-scheme: dark;
+
+  --color-bg: #050705;
+  --color-surface: #0a0f0b;
+  --color-sunken: #121a14;
+  --color-raised: #39ff7a;
+  --color-text: #d6f5dc;
+  --color-text-muted: #84b891;
+  --color-border: #1e3a27;
+  --color-border-strong: #4a8a5e;
+
+  --color-primary: #39ff7a;
+  --color-primary-hover: #7dffa6;
+  --color-primary-soft: #0d2a18;
+  --color-on-primary: #021006;
+  --color-focus: #39ff7a;
+
+  --color-danger: #ff6b62;
+  --color-danger-soft: #2a0f0d;
+  --color-on-danger: #1a0503;
+  --color-success: #39ff7a;
+  --color-success-soft: #0d2a18;
+  --color-on-success: #021006;
+  --color-warning: #ffbd2e;
+  --color-warning-soft: #2a2008;
+
+  --color-brand: #39ff7a;
+  --color-on-brand: #050705;
+
+  --cat-organize: #ff6b6b;
+  --cat-organize-soft: #1f0f0f;
+  --cat-optimize: #ffbd2e;
+  --cat-optimize-soft: #1f1806;
+  --cat-convert: #5cc8ff;
+  --cat-convert-soft: #0b1a24;
+  --cat-edit: #d78aff;
+  --cat-edit-soft: #1b0f24;
+  --cat-security: #39ff7a;
+  --cat-security-soft: #0d2a18;
+
+  --font-sans:
+    ui-monospace, 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'MesloLGS Nerd Font Mono',
+    'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --tracking-tight: 0;
+  --tracking-label: 0;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-full: 0;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 1px #39ff7a;
+  --ring: 0 0 0 1px #39ff7a;
+  --text-shadow: 0 0 6px rgba(57, 255, 122, 0.35);
+
+  --app-overlay: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    rgba(0, 0, 0, 0.1) 2px 4px
+  );
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2339ff7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Arcade: an 8-bit menu at night. Motion moves in discrete steps. */
+:root[data-theme='arcade'] {
+  color-scheme: dark;
+
+  --color-bg: #160f33;
+  --color-surface: #241a52;
+  --color-sunken: #181040;
+  --color-raised: #ffd23f;
+  --color-text: #fff6e0;
+  --color-text-muted: #c3b9ec;
+  --color-border: #5a48b8;
+  --color-border-strong: #9a8bea;
+
+  --color-primary: #ffd23f;
+  --color-primary-hover: #ffe27a;
+  --color-primary-soft: #43360f;
+  --color-primary-shade: #c79100;
+  --color-on-primary: #2a1a00;
+  --color-focus: #5ff0ff;
+
+  --color-danger: #ff7a8c;
+  --color-danger-soft: #4a1730;
+  --color-on-danger: #2a0310;
+  --color-success: #5dff9b;
+  --color-success-soft: #123f2f;
+  --color-on-success: #06281a;
+  --color-warning: #ffd23f;
+  --color-warning-soft: #43360f;
+
+  --color-brand: #ffd23f;
+  --color-on-brand: #2a1a00;
+  --color-pixel-edge: #0b0720;
+  --color-pixel-pop: #ff4d8d;
+
+  --cat-organize: #ff8fab;
+  --cat-organize-soft: #4a1a3a;
+  --cat-optimize: #ffd23f;
+  --cat-optimize-soft: #43360f;
+  --cat-convert: #5ff0ff;
+  --cat-convert-soft: #123f55;
+  --cat-edit: #c58bff;
+  --cat-edit-soft: #3a2368;
+  --cat-security: #5dff9b;
+  --cat-security-soft: #123f2f;
+
+  /* The pixel face is wide and only legible when large, so it is for short
+     display text; everything people must read exactly is mono. */
+  --font-pixel: 'Press Start 2P', ui-monospace, 'DejaVu Sans Mono', monospace;
+  --font-sans:
+    ui-monospace, 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'DejaVu Sans Mono',
+    'Liberation Mono', monospace;
+  --tracking-tight: 0;
+  --tracking-label: 0.08em;
+
+  --pixel: 4px;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-full: 0;
+  --shadow-sm: var(--pixel) var(--pixel) 0 0 #0b0720;
+  --shadow-md: 8px 8px 0 0 #0b0720;
+  --shadow-lg: 8px 8px 0 0 #0b0720;
+  --ring: 0 0 0 2px #5ff0ff;
+
+  --duration-fast: 80ms;
+  --duration-base: 160ms;
+  --ease: steps(2, end);
+
+  --app-backdrop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' shape-rendering='crispEdges'%3E%3Cg fill='%23fff6e0'%3E%3Crect x='14' y='22' width='2' height='2' opacity='.7'/%3E%3Crect x='88' y='10' width='2' height='2' opacity='.35'/%3E%3Crect x='132' y='48' width='4' height='4' opacity='.3'/%3E%3Crect x='52' y='70' width='2' height='2' opacity='.5'/%3E%3Crect x='110' y='104' width='2' height='2' opacity='.6'/%3E%3Crect x='24' y='126' width='4' height='4' opacity='.22'/%3E%3Crect x='70' y='146' width='2' height='2' opacity='.4'/%3E%3C/g%3E%3C/svg%3E");
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffd23f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/*
+ * Glass: bright material over a dimmed view of the desktop. The canvas
+ * opacity is what keeps text AA over a white wallpaper, so lowering it
+ * means re-checking contrast against that worst case.
+ */
+:root[data-theme='glass'] {
+  color-scheme: dark;
+
+  --color-canvas: rgba(10, 14, 30, 0.76);
+  --color-bg: rgba(8, 11, 28, 0.28);
+  --color-surface: rgba(255, 255, 255, 0.05);
+  --color-sunken: rgba(6, 9, 24, 0.34);
+  --color-raised: rgba(255, 255, 255, 0.24);
+  --color-glass-solid: #141a33;
+  --color-text: #ffffff;
+  --color-text-muted: #f0f2fa;
+  --color-border: rgba(255, 255, 255, 0.2);
+  --color-border-strong: rgba(255, 255, 255, 0.55);
+
+  --color-primary: #ffffff;
+  --color-primary-hover: #dfe6ff;
+  --color-primary-soft: rgba(255, 255, 255, 0.09);
+  --color-on-primary: #10142a;
+  --color-focus: #ffffff;
+
+  --color-danger: #ffc4bf;
+  --color-danger-soft: rgba(120, 20, 34, 0.62);
+  --color-on-danger: #2a0508;
+  --color-success: #a0f7cd;
+  --color-success-soft: rgba(30, 160, 100, 0.3);
+  --color-on-success: #06281a;
+  --color-warning: #ffe0a0;
+  --color-warning-soft: rgba(170, 110, 10, 0.38);
+
+  --color-brand: #ff6a55;
+  --color-on-brand: #ffffff;
+
+  --cat-organize: #ffc2b8;
+  --cat-organize-soft: rgba(255, 106, 85, 0.26);
+  --cat-optimize: #ffe0a0;
+  --cat-optimize-soft: rgba(245, 170, 40, 0.26);
+  --cat-convert: #bcd8ff;
+  --cat-convert-soft: rgba(90, 150, 255, 0.28);
+  --cat-edit: #dccdff;
+  --cat-edit-soft: rgba(150, 110, 255, 0.28);
+  --cat-security: #a8f5d0;
+  --cat-security-soft: rgba(50, 200, 140, 0.26);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 10px 28px -14px rgba(0, 0, 12, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --shadow-md: 0 18px 40px -16px rgba(0, 0, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.46);
+  --shadow-lg: 0 24px 60px -18px rgba(0, 0, 12, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.46);
+  --ring: 0 0 0 3px rgba(255, 255, 255, 0.26);
+  --text-shadow: 0 1px 2px rgba(0, 0, 12, 0.35);
+
+  --app-backdrop:
+    radial-gradient(52rem 32rem at 12% 8%, rgba(255, 106, 85, 0.17), transparent 70%),
+    radial-gradient(48rem 34rem at 88% 18%, rgba(90, 120, 255, 0.2), transparent 70%),
+    radial-gradient(56rem 34rem at 62% 100%, rgba(30, 190, 170, 0.14), transparent 70%);
+  --surface-filter: blur(24px) saturate(170%);
+  --surface-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 42%);
+  --actionbar-bg: none;
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Glass gives way to solid surfaces when people ask for less of it. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme='glass'] {
+    --color-canvas: #101528;
+    --color-bg: #0c1021;
+    --color-surface: #1b2140;
+    --color-sunken: #0c1021;
+    --color-raised: #343c63;
+    --color-border: #6f779c;
+    --app-backdrop: none;
+    --surface-filter: none;
+    --surface-sheen: none;
+    --text-shadow: none;
+  }
 }
