@@ -4,6 +4,7 @@ import {
   BeginJob,
   Cancel,
   ConvertPage,
+  DiscardImages,
   Externals,
   OCRLanguages,
   OCRPage,
@@ -58,6 +59,11 @@ export function saveImage(
   bytes: Uint8Array,
 ): Promise<ToolResult> {
   return saveImageBinding(input, suffix, format, index, bytesToBase64(bytes));
+}
+
+/** Deletes only the output paths created by SaveImage in this session. */
+export function discardImages(paths: string[]): Promise<void> {
+  return DiscardImages(paths);
 }
 
 /** Starts a page-by-page job and returns its ID. */

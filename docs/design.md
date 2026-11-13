@@ -38,7 +38,7 @@ Viven en `frontend/src/styles/tokens.css` como variables CSS. Los componentes so
 | Movimiento | `--duration-fast` (120 ms), `--duration-base` (200 ms), `--duration-spin` (800 ms), `--ease` |
 
 - **Modo claro/oscuro:** sigue `prefers-color-scheme` por defecto.
-- **Temas:** el botón de tema de la cabecera los recorre con un clic, sin menú: automático → el modo contrario al del sistema → Terminal → Arcade → Cristal → automático. El modo igual al del sistema se salta porque se ve idéntico a automático y parecería que el clic no hizo nada. La elección se guarda en `localStorage`, y al cambiar hay un fundido corto salvo con `prefers-reduced-motion`.
+- **Temas:** el botón de tema de la cabecera los recorre con un clic, sin menú: automático → el modo contrario al del sistema → Terminal → Arcade → Cristal → Papel → automático. El modo igual al del sistema se salta porque se ve idéntico a automático y parecería que el clic no hizo nada. La elección se guarda en `localStorage`, y al cambiar hay un fundido corto salvo con `prefers-reduced-motion`.
 - **Color de acción:** un único color primario por tema; en claro y oscuro, rojo coral en la línea de iLovePDF sin copiar su marca. Solo él marca lo que se puede pulsar como acción principal.
 - **Tintes de categoría:** cada categoría tiene un tinte que solo decora su icono y su marcador, para localizar herramientas de un vistazo. Nunca se usa en botones.
 - **Neutros:** grises cálidos, como el papel. Las páginas de un PDF se muestran siempre en blanco, también en modo oscuro.
@@ -52,6 +52,7 @@ Los colores y las medidas de cada tema son tokens en `tokens.css`. Lo que los to
 | **Terminal** | Fósforo verde sobre negro, fuente monoespaciada del sistema, colores ANSI por categoría, líneas CRT, cursor parpadeante, tarjetas que se invierten al seleccionarlas | Sin fuentes añadidas: usa la monoespaciada que haya en el equipo |
 | **Arcade** | Menú 8-bit de noche: cielo de estrellas, marcos pixelados, sombras duras, movimiento por pasos, cursor `▶`, barra de ahorro segmentada | Press Start 2P solo en títulos y botones. Nombres de archivo, cifras y nombres de herramienta van en monoespaciada: en fuente de píxeles se leían mal (`15 %` parecía `18 %`) |
 | **Cristal** | Ventana translúcida que deja ver el escritorio, superficies con desenfoque y borde de luz, botón principal blanco | El lienzo es al 76 % de opacidad a propósito: es lo que mantiene el texto en AA sobre un fondo de escritorio blanco o gris medio. Si se baja, hay que volver a medir ese peor caso |
+| **Papel** | Tema claro de papel cálido para leer con poca fatiga: fondo crema (`#f3ead8`), texto marrón muy oscuro (`#2b2118`) y un único color primario terracota | Sin fuentes nuevas, sin animaciones y sin transparencias; las páginas de PDF siguen en blanco (`--color-page`) |
 
 - **Ventana translúcida:** `main.go` crea la ventana con fondo transparente (`WindowIsTranslucent`). Los demás temas pintan un lienzo opaco encima, así que no se ven afectados.
 - **Desenfoque:** `backdrop-filter` solo desenfoca el contenido de la propia app. Desenfocar el escritorio depende del compositor.

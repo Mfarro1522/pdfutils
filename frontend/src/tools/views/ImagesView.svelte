@@ -6,7 +6,7 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { openPdf, renderPageToBlob } from '../../lib/pdfjs';
-  import { runTool, saveImage, type ToolResult } from '../../lib/run';
+  import { discardImages, runTool, saveImage, type ToolResult } from '../../lib/run';
   import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
@@ -39,10 +39,10 @@
     const type = format === 'jpg' ? 'image/jpeg' : 'image/png';
     if (signal?.aborted) throw codedError('cancelled', 'cancelled');
     const opened = await openPdf(await pdf.read());
+    const outputs: string[] = [];
     try {
       totalPages = opened.numPages;
       savedPages = 0;
-      const outputs: string[] = [];
       // One page at a time: bounded memory, and each page is saved as
       // soon as it is rendered.
       for (let page = 1; page <= opened.numPages; page++) {
@@ -53,8 +53,18 @@
         const res = await saveImage(pdf.path, suffix, format, page, bytes);
         outputs.push(...res.Outputs);
         savedPages = page;
+        if (signal?.aborted) throw codedError('cancelled', 'cancelled');
       }
       return { Outputs: outputs };
+    } catch (err) {
+      if (outputs.length > 0) {
+        try {
+          await discardImages(outputs);
+        } catch {
+          // Keep the original error even if cleanup fails.
+        }
+      }
+      throw err;
     } finally {
       await opened.destroy();
       savedPages = 0;

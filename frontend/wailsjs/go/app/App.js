@@ -18,6 +18,10 @@ export function ConvertPage(arg1, arg2, arg3) {
   return window['go']['app']['App']['ConvertPage'](arg1, arg2, arg3);
 }
 
+export function DiscardImages(arg1) {
+  return window['go']['app']['App']['DiscardImages'](arg1);
+}
+
 export function Externals() {
   return window['go']['app']['App']['Externals']();
 }

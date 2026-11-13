@@ -421,3 +421,45 @@
     --text-shadow: none;
   }
 }
+
+/* Paper: warm cream stock and dark brown ink for low-fatigue reading. */
+:root[data-theme='paper'] {
+  color-scheme: light;
+
+  --color-bg: #f3ead8;
+  --color-surface: #faf4e6;
+  --color-sunken: #e7dcc6;
+  --color-raised: #fdf9f0;
+  --color-text: #2b2118;
+  --color-text-muted: #5c4b3b;
+  --color-border: #d8cbb3;
+  --color-border-strong: #8c7b65;
+
+  --color-primary: #9e3b24;
+  --color-primary-hover: #85301c;
+  --color-primary-soft: #f2dfd8;
+  --color-on-primary: #fdf9f0;
+  --color-focus: #9e3b24;
+
+  --color-danger: #9e2a22;
+  --color-danger-soft: #f6dfd9;
+  --color-on-danger: #fdf9f0;
+  --color-success: #1f6840;
+  --color-success-soft: #dfeee3;
+  --color-on-success: #fdf9f0;
+  --color-warning: #7c4a08;
+  --color-warning-soft: #f5e6c8;
+
+  --cat-organize: #9e3b24;
+  --cat-organize-soft: #f2dfd8;
+  --cat-optimize: #855210;
+  --cat-optimize-soft: #f3e4c6;
+  --cat-convert: #26548c;
+  --cat-convert-soft: #dde6f2;
+  --cat-edit: #5e3f99;
+  --cat-edit-soft: #e7e0f4;
+  --cat-security: #1f6840;
+  --cat-security-soft: #dfeee3;
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c4b3b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

@@ -37,4 +37,14 @@ describe('Header theme button', () => {
 
     expect(localStorage.getItem('pdfutils.theme')).toBe('terminal');
   });
+
+  it('papel: header labels the paper theme', async () => {
+    setTheme('glass');
+    render(Header);
+
+    await fireEvent.click(screen.getByRole('button', { name: /Change theme/ }));
+
+    expect(document.documentElement.dataset.theme).toBe('paper');
+    expect(screen.getByRole('button', { name: 'Change theme: Paper theme' })).toBeInTheDocument();
+  });
 });

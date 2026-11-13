@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -117,6 +118,72 @@ func TestSaveImageValidation(t *testing.T) {
 	}
 	if _, err := a.SaveImage("a.pdf", "x", "png", 0, []byte("a")); err == nil {
 		t.Error("zero index must fail")
+	}
+}
+
+func TestCancelImagesDiscard(t *testing.T) {
+	dir := t.TempDir()
+	in := filepath.Join(dir, "doc.pdf")
+	if err := os.WriteFile(in, testpdf.Build(2), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	a := newTestApp(t)
+	first, err := a.SaveImage(in, "imagenes", "png", 1, []byte("png-bytes-1"))
+	if err != nil {
+		t.Fatalf("SaveImage 1: %v", err)
+	}
+	second, err := a.SaveImage(in, "imagenes", "png", 2, []byte("png-bytes-2"))
+	if err != nil {
+		t.Fatalf("SaveImage 2: %v", err)
+	}
+
+	if _, err := os.Stat(first.Outputs[0]); err != nil {
+		t.Fatalf("first image does not exist on disk: %v", err)
+	}
+	if _, err := os.Stat(second.Outputs[0]); err != nil {
+		t.Fatalf("second image does not exist on disk: %v", err)
+	}
+
+	thirdPath := filepath.Join(dir, "manual.png")
+	manualContent := []byte("user-file-bytes-must-remain")
+	if err := os.WriteFile(thirdPath, manualContent, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := a.DiscardImages([]string{first.Outputs[0], second.Outputs[0], thirdPath}); err != nil {
+		t.Fatalf("DiscardImages: %v", err)
+	}
+
+	if _, err := os.Stat(first.Outputs[0]); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected first image to be deleted, got err: %v", err)
+	}
+	if _, err := os.Stat(second.Outputs[0]); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected second image to be deleted, got err: %v", err)
+	}
+
+	thirdRead, err := os.ReadFile(thirdPath)
+	if err != nil {
+		t.Fatalf("manual file missing after DiscardImages: %v", err)
+	}
+	if string(thirdRead) != string(manualContent) {
+		t.Fatalf("manual file content modified: got %q, want %q", thirdRead, manualContent)
+	}
+
+	// Recreate a file at first.Outputs[0] and verify calling DiscardImages again does NOT delete it
+	recreatedContent := []byte("recreated-after-discard")
+	if err := os.WriteFile(first.Outputs[0], recreatedContent, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.DiscardImages([]string{first.Outputs[0]}); err != nil {
+		t.Fatalf("DiscardImages on forgotten path: %v", err)
+	}
+	recreatedRead, err := os.ReadFile(first.Outputs[0])
+	if err != nil {
+		t.Fatalf("recreated file should not have been deleted: %v", err)
+	}
+	if string(recreatedRead) != string(recreatedContent) {
+		t.Fatalf("recreated file content modified: got %q, want %q", recreatedRead, recreatedContent)
 	}
 }
 

@@ -83,7 +83,7 @@ type Tool interface {
 4. `fsout` escribe junto al primer archivo de entrada con un sufijo (`_unido`, `_comprimido`…). Si el nombre ya existe añade `(2)`, `(3)`…; nunca sobrescribe.
 5. La UI muestra el resultado con los botones "Abrir archivo" y "Abrir carpeta".
 
-**Excepción:** PDF → imagen se renderiza con pdf.js en el frontend. Go solo recibe los bytes para escribirlos a disco mediante `fsout`.
+**Excepción:** PDF → imagen se renderiza con pdf.js en el frontend. Go recibe cada página mediante `SaveImage` para escribirla a disco con `fsout` y registra las rutas creadas en la sesión. Si la conversión se cancela o falla a mitad de camino, el frontend invoca `DiscardImages` para borrar únicamente las rutas de esa lista presentes en el registro de sesión y olvidarlas, sin tocar nunca otros archivos.
 
 **Excepción:** PDF → Word/PowerPoint y OCR de PDF escaneados son trabajos página a página, porque solo el frontend sabe renderizar:
 

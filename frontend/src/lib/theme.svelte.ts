@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
 
-export type Theme = 'auto' | 'light' | 'dark' | 'terminal' | 'arcade' | 'glass';
+export type Theme = 'auto' | 'light' | 'dark' | 'terminal' | 'arcade' | 'glass' | 'paper';
 
 const STORAGE_KEY = 'pdfutils.theme';
-const THEMES: readonly Theme[] = ['auto', 'light', 'dark', 'terminal', 'arcade', 'glass'];
+const THEMES: readonly Theme[] = ['auto', 'light', 'dark', 'terminal', 'arcade', 'glass', 'paper'];
 
 function isTheme(value: string | null): value is Theme {
   return THEMES.includes(value as Theme);
@@ -41,7 +41,14 @@ export function setTheme(value: Theme): void {
  * would make a click appear to do nothing.
  */
 export function nextTheme(current: Theme, systemIsDark: boolean): Theme {
-  const order: Theme[] = ['auto', systemIsDark ? 'light' : 'dark', 'terminal', 'arcade', 'glass'];
+  const order: Theme[] = [
+    'auto',
+    systemIsDark ? 'light' : 'dark',
+    'terminal',
+    'arcade',
+    'glass',
+    'paper',
+  ];
   // A stored plain theme matching the system sits where `auto` does.
   const index = Math.max(order.indexOf(current), 0);
   return order[(index + 1) % order.length];

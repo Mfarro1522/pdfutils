@@ -21,6 +21,7 @@
     terminal: { label: 'common.themeTerminal', icon: 'terminal' },
     arcade: { label: 'common.themeArcade', icon: 'gamepad' },
     glass: { label: 'common.themeGlass', icon: 'glass' },
+    paper: { label: 'common.themePaper', icon: 'paper' },
   } as const;
   const look = $derived(themeLooks[theme.value]);
   const nextLocale = $derived(i18n.locale === 'es' ? 'en' : 'es');

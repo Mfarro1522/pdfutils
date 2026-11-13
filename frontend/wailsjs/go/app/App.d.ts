@@ -15,6 +15,8 @@ export function Cancel():Promise<void>;
 
 export function ConvertPage(arg1:string,arg2:number,arg3:pdfoffice.Page):Promise<void>;
 
+export function DiscardImages(arg1:Array<string>):Promise<void>;
+
 export function Externals():Promise<ext.Availability>;
 
 export function OCRLanguages():Promise<Array<string>>;

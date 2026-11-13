@@ -48,10 +48,11 @@ type App struct {
 	pdfoffice *pdfoffice.Tool
 	ocr       *ocr.Tool
 
-	mu       sync.Mutex
-	opSeq    uint64
-	opCancel context.CancelFunc
-	opDone   chan struct{}
+	mu          sync.Mutex
+	opSeq       uint64
+	opCancel    context.CancelFunc
+	opDone      chan struct{}
+	savedImages map[string]struct{}
 }
 
 // New builds the app with every tool registered.
@@ -83,7 +84,13 @@ func New() (*App, error) {
 			return nil, fmt.Errorf("app: register %s: %w", t.ID(), err)
 		}
 	}
-	return &App{registry: r, jobs: jobs, pdfoffice: pdfOffice, ocr: ocrTool}, nil
+	return &App{
+		registry:    r,
+		jobs:        jobs,
+		pdfoffice:   pdfOffice,
+		ocr:         ocrTool,
+		savedImages: make(map[string]struct{}),
+	}, nil
 }
 
 // Startup is called by Wails once the runtime is ready.
@@ -250,7 +257,37 @@ func (a *App) SaveImage(input, suffix, format string, index int, data []byte) (t
 		tools.RemoveQuietly(out)
 		return tools.Result{}, apperr.Format(fmt.Errorf("save image %d: %w", index, err))
 	}
+	a.mu.Lock()
+	if a.savedImages == nil {
+		a.savedImages = make(map[string]struct{})
+	}
+	a.savedImages[out] = struct{}{}
+	a.mu.Unlock()
 	return tools.Result{Outputs: []string{out}}, nil
+}
+
+// DiscardImages removes files previously created by SaveImage in this
+// session and forgets them. Any path not created by SaveImage is ignored.
+func (a *App) DiscardImages(paths []string) error {
+	var firstErr error
+	for _, p := range paths {
+		a.mu.Lock()
+		_, ok := a.savedImages[p]
+		if ok {
+			delete(a.savedImages, p)
+		}
+		a.mu.Unlock()
+		if !ok {
+			continue
+		}
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) && firstErr == nil {
+			firstErr = err
+		}
+	}
+	if firstErr != nil {
+		return apperr.Format(fmt.Errorf("discard images: %w", firstErr))
+	}
+	return nil
 }
 
 // BeginJob starts a page-by-page job: the frontend renders each page

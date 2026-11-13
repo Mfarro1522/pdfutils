@@ -33,6 +33,7 @@ export type UiIconName =
   | 'terminal'
   | 'gamepad'
   | 'glass'
+  | 'paper'
   | 'globe'
   | 'grip'
   | 'shield';
@@ -94,6 +95,7 @@ export const icons: Record<IconName, string> = {
     '<path d="M7.5 7h9A4.5 4.5 0 0 1 21 11.5v3a3 3 0 0 1-5.400 1.800L14.5 15h-5l-1.100 1.300A3 3 0 0 1 3 14.5v-3A4.5 4.5 0 0 1 7.5 7z"/><path d="M8 10v3M6.5 11.5h3"/><circle cx="15" cy="12.5" r="0.75"/><circle cx="17.5" cy="10.5" r="0.75"/>',
   glass:
     '<circle cx="9.5" cy="9.5" r="6.5"/><circle cx="14.5" cy="14.5" r="6.5"/><path d="M6.5 8a3.5 3.5 0 0 1 2-1.800"/>',
+  paper: `${DOC}<path d="M8.5 11.5h7M8.5 15h5"/>`,
   globe:
     '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>',
   grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
