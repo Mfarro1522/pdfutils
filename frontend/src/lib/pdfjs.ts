@@ -24,8 +24,8 @@ export async function openPdf(
   bytes: Uint8Array,
   { fontInfo = false }: { fontInfo?: boolean } = {},
 ): Promise<LoadedPdf> {
-  // pdf.js transfers the buffer, so hand it a copy we can drop.
-  const task = pdfjs.getDocument({ data: bytes.slice(), fontExtraProperties: fontInfo });
+  // pdf.js transfers this buffer to its worker; callers hand over a fresh buffer.
+  const task = pdfjs.getDocument({ data: bytes, fontExtraProperties: fontInfo });
   const doc = await task.promise;
   return {
     doc,

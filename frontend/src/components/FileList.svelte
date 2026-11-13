@@ -41,7 +41,7 @@
     {/if}
   </div>
   <ul>
-    {#each files as file, index (file.path)}
+    {#each files as file, index (file.id)}
       <li
         class:dragging={dragIndex === index}
         class:over={overIndex === index && dragIndex !== index}

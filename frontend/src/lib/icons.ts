@@ -17,6 +17,7 @@ export type ToolIconName =
 
 export type UiIconName =
   | 'arrowLeft'
+  | 'arrowRight'
   | 'arrowUp'
   | 'arrowDown'
   | 'x'
@@ -69,6 +70,7 @@ export const icons: Record<IconName, string> = {
   ocr: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9.5h8M8 13.5h5"/>',
 
   arrowLeft: '<path d="M19 12H5m0 0 6-6m-6 6 6 6"/>',
+  arrowRight: '<path d="M5 12h14m0 0-6-6m6 6-6 6"/>',
   arrowUp: '<path d="M12 19V5m0 0-6 6m6-6 6 6"/>',
   arrowDown: '<path d="M12 5v14m0 0-6-6m6 6 6-6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',

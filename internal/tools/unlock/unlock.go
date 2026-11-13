@@ -3,6 +3,7 @@
 package unlock
 
 import (
+	"context"
 	"fmt"
 
 	"pdfutils/internal/pdf"
@@ -17,7 +18,7 @@ func New() Tool { return Tool{} }
 func (Tool) ID() string      { return "unlock" }
 func (Tool) Available() bool { return true }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) != 1 {
 		return tools.Result{}, fmt.Errorf("unlock: need exactly one PDF")
 	}
@@ -27,6 +28,6 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	}
 
 	return tools.RunToNewFile(req, func(out string) error {
-		return pdf.Decrypt(req.Inputs[0], out, pw)
+		return pdf.Decrypt(ctx, req.Inputs[0], out, pw)
 	})
 }

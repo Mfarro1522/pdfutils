@@ -7,16 +7,17 @@
   import type { OfficeFormat } from '../../lib/pageanalysis';
   import { pdfToOffice } from '../../lib/pdfconvert';
   import type { ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
     run,
     busy = false,
   }: {
-    run: (fn: () => Promise<ToolResult>) => Promise<void>;
+    run: (fn: (signal: AbortSignal) => Promise<ToolResult>) => Promise<void>;
     busy?: boolean;
   } = $props();
 
+  const dropSpec = toolAccept('pdfoffice');
   let files = $state<PickedFile[]>([]);
   let format = $state<OfficeFormat>('docx');
   let done = $state(0);
@@ -26,12 +27,18 @@
 
   async function action(): Promise<void> {
     const pdf = files[0]!;
-    await run(async () => {
+    await run(async (signal) => {
       try {
-        return await pdfToOffice(pdf, format, t(toolSuffixKey('pdfoffice')), (d, n) => {
-          done = d;
-          total = n;
-        });
+        return await pdfToOffice(
+          pdf,
+          format,
+          t(toolSuffixKey('pdfoffice')),
+          (d, n) => {
+            done = d;
+            total = n;
+          },
+          signal,
+        );
       } finally {
         done = 0;
         total = 0;
@@ -62,8 +69,7 @@
 
   <DropZone
     compact={files.length > 0}
-    accept=".pdf,application/pdf"
-    multiple={false}
+    {...dropSpec}
     onFiles={(incoming) => (files = [incoming[0]!])}
   />
   {#if files.length}

@@ -1,6 +1,7 @@
 package watermark
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,7 +22,7 @@ func sample(t *testing.T) string {
 
 func TestRunDiagonal(t *testing.T) {
 	in := sample(t)
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "marcado",
 		Options: map[string]any{"text": "CONFIDENCIAL", "opacity": 0.2},
@@ -39,7 +40,7 @@ func TestRunDiagonal(t *testing.T) {
 
 func TestRunCentered(t *testing.T) {
 	in := sample(t)
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "marcado",
 		Options: map[string]any{"text": "BORRADOR", "diagonal": false},
@@ -54,19 +55,19 @@ func TestRunCentered(t *testing.T) {
 
 func TestRunValidation(t *testing.T) {
 	in := sample(t)
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs: []string{in}, Suffix: "x", Options: map[string]any{"text": "  "},
 	}); err == nil {
 		t.Fatal("empty text must fail")
 	}
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "x",
 		Options: map[string]any{"text": "h", "opacity": 5.0},
 	}); err == nil {
 		t.Fatal("opacity out of range must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: []string{in}, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in}, Suffix: "x"}); err == nil {
 		t.Fatal("missing text must fail")
 	}
 }

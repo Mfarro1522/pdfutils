@@ -16,6 +16,7 @@ function drop(target: HTMLElement, files: File[]): void {
 
 function picked(file: File): PickedFile {
   return {
+    id: `test-${file.name}`,
     path: file.name,
     name: file.name,
     size: file.size,

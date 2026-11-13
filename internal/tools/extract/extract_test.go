@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,7 +23,7 @@ func sample(t *testing.T) string {
 func TestRunExtractsSelection(t *testing.T) {
 	in := sample(t)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "extraido",
 		Options: map[string]any{"pages": "1,3-4"},
@@ -41,7 +42,7 @@ func TestRunExtractsSelection(t *testing.T) {
 func TestRunValidation(t *testing.T) {
 	in := sample(t)
 	for _, pages := range []string{"", "abc", "0", "6", "2-9"} {
-		if _, err := New().Run(tools.Request{
+		if _, err := New().Run(context.Background(), tools.Request{
 			Inputs:  []string{in},
 			Suffix:  "x",
 			Options: map[string]any{"pages": pages},

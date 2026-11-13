@@ -3,6 +3,7 @@
 package pagenumbers
 
 import (
+	"context"
 	"fmt"
 
 	"pdfutils/internal/pdf"
@@ -27,7 +28,7 @@ var positions = map[string]string{
 	"top-left":      "tl",
 }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) != 1 {
 		return tools.Result{}, fmt.Errorf("page numbers: need exactly one PDF")
 	}
@@ -58,6 +59,6 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	}
 
 	return tools.RunToNewFile(req, func(out string) error {
-		return pdf.AddTextStamp(in, out, text, desc, "")
+		return pdf.AddTextStamp(ctx, in, out, text, desc, "")
 	})
 }

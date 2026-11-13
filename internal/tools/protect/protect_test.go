@@ -1,6 +1,7 @@
 package protect
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,7 +24,7 @@ func sample(t *testing.T) string {
 func TestProtectUnlockRoundTrip(t *testing.T) {
 	in := sample(t)
 
-	protected, err := New().Run(tools.Request{
+	protected, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "protegido",
 		Options: map[string]any{"userPw": "s3cret", "ownerPw": "owner"},
@@ -40,7 +41,7 @@ func TestProtectUnlockRoundTrip(t *testing.T) {
 		t.Fatal("encrypted PDF must not be readable without a password")
 	}
 
-	opened, err := unlock.New().Run(tools.Request{
+	opened, err := unlock.New().Run(context.Background(), tools.Request{
 		Inputs:  protected.Outputs,
 		Suffix:  "desbloqueado",
 		Options: map[string]any{"password": "s3cret"},
@@ -58,10 +59,10 @@ func TestProtectUnlockRoundTrip(t *testing.T) {
 
 func TestRunValidation(t *testing.T) {
 	in := sample(t)
-	if _, err := New().Run(tools.Request{Inputs: []string{in}, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in}, Suffix: "x"}); err == nil {
 		t.Fatal("missing passwords must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x",
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x",
 		Options: map[string]any{"userPw": "a"}}); err == nil {
 		t.Fatal("no inputs must fail")
 	}

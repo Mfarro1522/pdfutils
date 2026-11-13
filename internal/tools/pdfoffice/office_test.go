@@ -1,6 +1,7 @@
 package pdfoffice
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -254,13 +255,13 @@ func TestToolWritesBothFormats(t *testing.T) {
 		page := letter(bodyLines(100, 3)...)
 		page.Images = []Image{{X: 100, Y: 200, Width: 50, Height: 50, Data: pngBytes(t)}}
 		page.Background = pngBytes(t)
-		if err := tool.AddPage(job, 1, page); err != nil {
+		if err := tool.AddPage(context.Background(), job, 1, page); err != nil {
 			t.Fatal(err)
 		}
-		if err := tool.AddPage(job, 2, letter()); err != nil {
+		if err := tool.AddPage(context.Background(), job, 2, letter()); err != nil {
 			t.Fatal(err)
 		}
-		res, err := tool.Run(request(input, job, format))
+		res, err := tool.Run(context.Background(), request(input, job, format))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -287,10 +288,10 @@ func TestToolNeverOverwrites(t *testing.T) {
 	if err := os.WriteFile(existing, []byte("mine"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := tool.AddPage(job, 1, letter(run("a", 72, 100, 12))); err != nil {
+	if err := tool.AddPage(context.Background(), job, 1, letter(run("a", 72, 100, 12))); err != nil {
 		t.Fatal(err)
 	}
-	res, err := tool.Run(request(input, job, FormatDOCX))
+	res, err := tool.Run(context.Background(), request(input, job, FormatDOCX))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,36 +305,36 @@ func TestToolNeverOverwrites(t *testing.T) {
 
 func TestToolErrors(t *testing.T) {
 	tool, job, input := newJob(t)
-	if _, err := tool.Run(request(input, "nope", FormatDOCX)); err == nil {
+	if _, err := tool.Run(context.Background(), request(input, "nope", FormatDOCX)); err == nil {
 		t.Error("bad job")
 	}
-	if _, err := tool.Run(request(input, job, "odt")); err == nil {
+	if _, err := tool.Run(context.Background(), request(input, job, "odt")); err == nil {
 		t.Error("bad format")
 	}
 
 	tool, job, input = newJob(t)
-	if _, err := tool.Run(request(input, job, FormatDOCX)); err == nil {
+	if _, err := tool.Run(context.Background(), request(input, job, FormatDOCX)); err == nil {
 		t.Error("no pages")
 	}
 
 	tool, job, _ = newJob(t)
-	if err := tool.AddPage("nope", 1, letter()); err == nil {
+	if err := tool.AddPage(context.Background(), "nope", 1, letter()); err == nil {
 		t.Error("add to a bad job")
 	}
-	if err := tool.AddPage(job, 0, letter()); err == nil {
+	if err := tool.AddPage(context.Background(), job, 0, letter()); err == nil {
 		t.Error("index 0")
 	}
-	if err := tool.AddPage(job, 1, Page{}); err == nil {
+	if err := tool.AddPage(context.Background(), job, 1, Page{}); err == nil {
 		t.Error("page without size")
 	}
 	bad := letter()
 	bad.Images = []Image{{Width: 1, Height: 1, Data: []byte("<svg>")}}
-	if err := tool.AddPage(job, 1, bad); err == nil {
+	if err := tool.AddPage(context.Background(), job, 1, bad); err == nil {
 		t.Error("an image that is neither PNG nor JPEG")
 	}
 	bad = letter()
 	bad.Background = []byte("nope")
-	if err := tool.AddPage(job, 1, bad); err == nil {
+	if err := tool.AddPage(context.Background(), job, 1, bad); err == nil {
 		t.Error("a bad background")
 	}
 }
@@ -342,7 +343,7 @@ func TestToolSkipsEmptyImages(t *testing.T) {
 	tool, job, _ := newJob(t)
 	page := letter()
 	page.Images = []Image{{Width: 0, Height: 10}}
-	if err := tool.AddPage(job, 1, page); err != nil {
+	if err := tool.AddPage(context.Background(), job, 1, page); err != nil {
 		t.Error(err)
 	}
 }
@@ -351,7 +352,7 @@ func TestToolRemovesOutputOnFailure(t *testing.T) {
 	tool, job, input := newJob(t)
 	page := letter(run("a", 72, 100, 12))
 	page.Images = []Image{{X: 1, Y: 1, Width: 50, Height: 50, Data: pngBytes(t)}}
-	if err := tool.AddPage(job, 1, page); err != nil {
+	if err := tool.AddPage(context.Background(), job, 1, page); err != nil {
 		t.Fatal(err)
 	}
 	dir, err := tool.jobs.Dir(job)
@@ -361,7 +362,7 @@ func TestToolRemovesOutputOnFailure(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "page-000001-img0.png")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tool.Run(request(input, job, FormatDOCX)); err == nil {
+	if _, err := tool.Run(context.Background(), request(input, job, FormatDOCX)); err == nil {
 		t.Fatal("expected an error")
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(input), "doc_conv.docx")); !errors.Is(err, os.ErrNotExist) {

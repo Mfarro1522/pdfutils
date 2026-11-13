@@ -2,7 +2,10 @@
 // registry the UI queries for available tools.
 package tools
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 // Request carries the input file paths, the output suffix in the UI
 // language (e.g. "unido"/"merged") and tool-specific options.
@@ -23,7 +26,7 @@ type Result struct {
 type Tool interface {
 	ID() string
 	Available() bool
-	Run(req Request) (Result, error)
+	Run(ctx context.Context, req Request) (Result, error)
 }
 
 // Dependent is implemented by tools that need an external binary. It

@@ -5,12 +5,14 @@
 package ocr
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/ext"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/spool"
@@ -32,7 +34,10 @@ func (*Tool) Dependency() string { return ext.Tesseract }
 // AddPage recognizes one page of a PDF job, rendered as an image at the
 // given resolution, and leaves its searchable PDF in the job's folder.
 // It runs Tesseract right away so the UI's progress reflects real work.
-func (t *Tool) AddPage(job string, index, dpi int, lang string, image []byte) error {
+func (t *Tool) AddPage(ctx context.Context, job string, index, dpi int, lang string, image []byte) error {
+	if err := ctx.Err(); err != nil {
+		return apperr.FromContext(fmt.Errorf("ocr: %w", err))
+	}
 	dir, err := t.jobs.Dir(job)
 	if err != nil {
 		return fmt.Errorf("ocr: %w", err)
@@ -45,34 +50,41 @@ func (t *Tool) AddPage(job string, index, dpi int, lang string, image []byte) er
 		return fmt.Errorf("ocr: %w", err)
 	}
 	defer func() { _ = os.Remove(img) }()
-	out, err := ext.Invoke(ext.Tesseract, img, pageBase(dir, index),
+
+	invokeCtx, cancel := context.WithTimeout(ctx, ext.TesseractTimeout)
+	defer cancel()
+	out, err := ext.Invoke(invokeCtx, ext.Tesseract, img, pageBase(dir, index),
 		"--dpi", strconv.Itoa(dpi), "-l", language(lang), "pdf")
 	if err != nil {
+		_ = os.Remove(pageBase(dir, index) + ".pdf")
 		return fmt.Errorf("ocr: %w", err)
 	}
 	// Tesseract exits with 0 when an incomplete install keeps it from
 	// writing the PDF; only its output tells why.
 	if _, err := os.Stat(pageBase(dir, index) + ".pdf"); err != nil {
-		return fmt.Errorf("ocr: no PDF produced for page %d: %s", index, strings.TrimSpace(out))
+		return apperr.Wrap(apperr.ExternalFailed, fmt.Errorf("ocr: no PDF produced for page %d: %s", index, strings.TrimSpace(out)))
 	}
 	return nil
 }
 
-func (t *Tool) Run(req tools.Request) (tools.Result, error) {
+func (t *Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) == 0 {
 		return tools.Result{}, fmt.Errorf("ocr: no input files")
 	}
+	if err := ctx.Err(); err != nil {
+		return tools.Result{}, apperr.FromContext(fmt.Errorf("ocr: %w", err))
+	}
 	if job := req.String("job", ""); job != "" {
 		defer t.jobs.End(job)
-		return runPDFJob(req, job, t.jobs)
+		return runPDFJob(ctx, req, job, t.jobs)
 	}
-	return runImages(req)
+	return runImages(ctx, req)
 }
 
 // runPDFJob assembles the output of a PDF job: the pages recognized by
 // AddPage plus, untouched, the original pages that already had text, so
 // born-digital pages keep their vector quality.
-func runPDFJob(req tools.Request, job string, jobs *spool.Store) (tools.Result, error) {
+func runPDFJob(ctx context.Context, req tools.Request, job string, jobs *spool.Store) (tools.Result, error) {
 	dir, err := jobs.Dir(job)
 	if err != nil {
 		return tools.Result{}, fmt.Errorf("ocr: %w", err)
@@ -85,10 +97,13 @@ func runPDFJob(req tools.Request, job string, jobs *spool.Store) (tools.Result, 
 	pages := make([]string, 0, total)
 	recognized := 0
 	for i := 1; i <= total; i++ {
+		if err := ctx.Err(); err != nil {
+			return tools.Result{}, apperr.FromContext(fmt.Errorf("ocr: %w", err))
+		}
 		page := pageBase(dir, i) + ".pdf"
 		if _, err := os.Stat(page); err == nil {
 			recognized++
-		} else if err := pdf.Collect(req.Inputs[0], page, strconv.Itoa(i)); err != nil {
+		} else if err := pdf.Collect(ctx, req.Inputs[0], page, strconv.Itoa(i)); err != nil {
 			return tools.Result{}, fmt.Errorf("ocr: %w", err)
 		}
 		pages = append(pages, page)
@@ -96,15 +111,18 @@ func runPDFJob(req tools.Request, job string, jobs *spool.Store) (tools.Result, 
 	if recognized == 0 {
 		return tools.Result{}, fmt.Errorf("ocr: no page needed recognition")
 	}
-	return writeOutput(req, pages)
+	return writeOutput(ctx, req, pages)
 }
 
-func runImages(req tools.Request) (tools.Result, error) {
+func runImages(ctx context.Context, req tools.Request) (tools.Result, error) {
 	for _, in := range req.Inputs {
 		switch strings.ToLower(filepath.Ext(in)) {
 		case ".png", ".jpg", ".jpeg", ".tif", ".tiff":
 		default:
-			return tools.Result{}, fmt.Errorf("ocr: %s is not an image file", filepath.Base(in))
+			return tools.Result{}, apperr.Wrap(apperr.UnsupportedFile, fmt.Errorf("ocr: %s is not an image file", filepath.Base(in)))
+		}
+		if _, err := os.Stat(in); err != nil {
+			return tools.Result{}, fmt.Errorf("ocr: %w", err)
 		}
 	}
 	lang := language(req.String("lang", ""))
@@ -119,23 +137,28 @@ func runImages(req tools.Request) (tools.Result, error) {
 	// output at the end.
 	var pages []string
 	for i, in := range req.Inputs {
+		if err := ctx.Err(); err != nil {
+			return tools.Result{}, apperr.FromContext(fmt.Errorf("ocr: %w", err))
+		}
 		base := pageBase(tmp, i+1)
-		out, err := ext.Invoke(ext.Tesseract, in, base, "-l", lang, "pdf")
+		invokeCtx, cancel := context.WithTimeout(ctx, ext.TesseractTimeout)
+		out, err := ext.Invoke(invokeCtx, ext.Tesseract, in, base, "-l", lang, "pdf")
+		cancel()
 		if err != nil {
 			return tools.Result{}, fmt.Errorf("ocr: %w", err)
 		}
 		produced := base + ".pdf"
 		if _, err := os.Stat(produced); err != nil {
-			return tools.Result{}, fmt.Errorf("ocr: no PDF produced for %s: %s", filepath.Base(in), strings.TrimSpace(out))
+			return tools.Result{}, apperr.Wrap(apperr.ExternalFailed, fmt.Errorf("ocr: no PDF produced for %s: %s", filepath.Base(in), strings.TrimSpace(out)))
 		}
 		pages = append(pages, produced)
 	}
-	return writeOutput(req, pages)
+	return writeOutput(ctx, req, pages)
 }
 
 // writeOutput reserves the final name next to the first input and fills
 // it with the given one-page PDFs.
-func writeOutput(req tools.Request, pages []string) (tools.Result, error) {
+func writeOutput(ctx context.Context, req tools.Request, pages []string) (tools.Result, error) {
 	f, err := tools.ReservePDF(req)
 	if err != nil {
 		return tools.Result{}, err
@@ -144,13 +167,13 @@ func writeOutput(req tools.Request, pages []string) (tools.Result, error) {
 	_ = f.Close()
 
 	if len(pages) == 1 {
-		if err := moveOver(pages[0], out); err != nil {
+		if err := tools.MoveOver(pages[0], out); err != nil {
 			tools.RemoveQuietly(out)
 			return tools.Result{}, fmt.Errorf("ocr: %w", err)
 		}
 		return tools.Result{Outputs: []string{out}}, nil
 	}
-	if err := pdf.Merge(pages, out); err != nil {
+	if err := pdf.Merge(ctx, pages, out); err != nil {
 		tools.RemoveQuietly(out)
 		return tools.Result{}, fmt.Errorf("ocr: %w", err)
 	}
@@ -166,17 +189,4 @@ func language(lang string) string {
 		return "spa"
 	}
 	return lang
-}
-
-// moveOver renames src onto dst (the caller's empty reservation);
-// falls back to copy+remove across filesystems.
-func moveOver(src, dst string) error {
-	if err := os.Rename(src, dst); err == nil {
-		return nil
-	}
-	data, err := os.ReadFile(src)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(dst, data, 0o644)
 }

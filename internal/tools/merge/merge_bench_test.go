@@ -1,6 +1,7 @@
 package merge
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -30,7 +31,7 @@ func BenchmarkMerge(b *testing.B) {
 	tool := New()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		res, err := tool.Run(tools.Request{Inputs: inputs, Suffix: "unido"})
+		res, err := tool.Run(context.Background(), tools.Request{Inputs: inputs, Suffix: "unido"})
 		if err != nil {
 			b.Fatal(err)
 		}

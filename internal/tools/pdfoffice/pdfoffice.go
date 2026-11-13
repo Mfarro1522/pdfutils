@@ -9,6 +9,7 @@
 package pdfoffice
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"sort"
 	"strings"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/fsout"
 	"pdfutils/internal/spool"
 	"pdfutils/internal/tools"
@@ -49,7 +51,10 @@ type storedPage struct {
 
 // AddPage spools one extracted page. Pages are written to disk right
 // away, so a long document does not pile up in memory.
-func (t *Tool) AddPage(job string, index int, page Page) error {
+func (t *Tool) AddPage(ctx context.Context, job string, index int, page Page) error {
+	if err := ctx.Err(); err != nil {
+		return apperr.FromContext(fmt.Errorf("pdfoffice: %w", err))
+	}
 	dir, err := t.jobs.Dir(job)
 	if err != nil {
 		return fmt.Errorf("pdfoffice: %w", err)
@@ -147,10 +152,13 @@ func loadPages(dir string) ([]Page, error) {
 // Run writes <base>_<suffix>.<format> next to the input from the job's
 // pages and ends the job. Info reports how many pages had no text, so
 // the UI can point out that those stayed as pictures.
-func (t *Tool) Run(req tools.Request) (tools.Result, error) {
+func (t *Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	job := req.String("job", "")
 	defer t.jobs.End(job)
 
+	if err := ctx.Err(); err != nil {
+		return tools.Result{}, apperr.FromContext(fmt.Errorf("pdfoffice: %w", err))
+	}
 	dir, err := t.jobs.Dir(job)
 	if err != nil {
 		return tools.Result{}, fmt.Errorf("pdfoffice: %w", err)

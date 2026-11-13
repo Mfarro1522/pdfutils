@@ -1,6 +1,7 @@
 // The page-by-page flows between pdf.js and Go: the frontend renders one
 // page, hands it over and moves on, so its memory stays flat however
 // long the document is.
+import { codedError, UserError } from './errors';
 import type { PickedFile } from './filesvc.svelte';
 import { t } from './i18n/index.svelte';
 import type { OfficeFormat } from './pageanalysis';
@@ -16,11 +17,19 @@ const OCR_DPI = 300;
 /** Caps the renders of huge pages: A3 at 300 dpi is about 17 MP. */
 const MAX_OCR_PIXELS = 40_000_000;
 
+function checkAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw codedError('cancelled', 'cancelled');
+  }
+}
+
 async function open(file: PickedFile, fontInfo: boolean): Promise<LoadedPdf> {
   try {
     return await openPdf(await file.read(), { fontInfo });
   } catch (err) {
-    if (isPasswordError(err)) throw new Error(t('common.passwordProtected'));
+    if (isPasswordError(err)) {
+      throw codedError('encrypted', err instanceof Error ? err.message : '');
+    }
     throw err;
   }
 }
@@ -31,15 +40,20 @@ export async function pdfToOffice(
   format: OfficeFormat,
   suffix: string,
   onProgress: Progress,
+  signal?: AbortSignal,
 ): Promise<ToolResult> {
+  checkAborted(signal);
   const opened = await open(file, true);
   let job = '';
   try {
+    checkAborted(signal);
     job = await beginJob();
     for (let page = 1; page <= opened.numPages; page++) {
+      checkAborted(signal);
       onProgress(page - 1, opened.numPages);
       await convertPage(job, page, await extractPage(opened.doc, page, format));
     }
+    checkAborted(signal);
     onProgress(opened.numPages, opened.numPages);
     // Run ends the job on its own, whatever the outcome.
     const finished = job;
@@ -58,9 +72,10 @@ export function ocrDpi(width: number, height: number): number {
   return Math.floor(OCR_DPI * Math.sqrt(MAX_OCR_PIXELS / pixelsAtBest));
 }
 
-async function pagesWithoutText(opened: LoadedPdf): Promise<number[]> {
+async function pagesWithoutText(opened: LoadedPdf, signal?: AbortSignal): Promise<number[]> {
   const pending: number[] = [];
   for (let number = 1; number <= opened.numPages; number++) {
+    checkAborted(signal);
     const page = await opened.doc.getPage(number);
     const content = await page.getTextContent();
     let chars = 0;
@@ -82,15 +97,19 @@ export async function ocrPdf(
   lang: string,
   suffix: string,
   onProgress: Progress,
+  signal?: AbortSignal,
 ): Promise<ToolResult> {
+  checkAborted(signal);
   const opened = await open(file, false);
   let job = '';
   try {
-    const pending = await pagesWithoutText(opened);
-    if (pending.length === 0) throw new Error(t('tools.ocr.alreadyHasText'));
+    const pending = await pagesWithoutText(opened, signal);
+    if (pending.length === 0) throw new UserError(t('tools.ocr.alreadyHasText'));
 
+    checkAborted(signal);
     job = await beginJob();
     for (const [index, number] of pending.entries()) {
+      checkAborted(signal);
       onProgress(index, pending.length);
       const page = await opened.doc.getPage(number);
       const size = page.getViewport({ scale: 1 });
@@ -99,6 +118,7 @@ export async function ocrPdf(
       await ocrPage(job, number, dpi, lang, new Uint8Array(await blob.arrayBuffer()));
       page.cleanup();
     }
+    checkAborted(signal);
     onProgress(pending.length, pending.length);
     const finished = job;
     job = '';

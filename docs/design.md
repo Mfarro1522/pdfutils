@@ -15,11 +15,11 @@
 - **Vista de herramienta:**
   1. Cabecera fija con un botón para volver, y el icono, el nombre y la descripción de la herramienta.
   2. **DropZone** grande, que se reduce a una franja cuando ya hay archivos. También se pueden elegir archivos con un diálogo nativo. El archivo elegido en las herramientas de un solo archivo se muestra en una tarjeta con su botón para quitarlo.
-  3. **Miniaturas** de páginas o archivos (pdf.js). Se pueden reordenar arrastrando cuando la herramienta lo permite.
+  3. **Miniaturas** de páginas o archivos (pdf.js). Se pueden reordenar arrastrando o mediante botones accesibles por teclado («mover antes» / «mover después» en páginas; «subir» / «bajar» en listas de archivos).
   4. Panel de opciones propio de la herramienta, con valores por defecto sensatos.
-  5. **Botón de acción** principal fijo abajo a la derecha.
-- **Resultado:** mensaje de éxito con la ruta, y botones "Abrir archivo", "Abrir carpeta" y "Procesar otro".
-- **Errores:** aviso flotante sobre el botón de acción, que se puede cerrar y no desplaza la vista.
+  5. **Botón de acción** principal fijo abajo a la derecha (`ActionBar`). Mientras una operación está en curso (`busy`), aparece el spinner junto a un botón secundario **Cancelar** a la izquierda de la acción principal y se deshabilita el botón **Volver** de la cabecera; los flujos página a página se detienen antes de la página siguiente y abortan el trabajo temporal.
+- **Resultado:** mensaje de éxito con la ruta, y botones "Abrir archivo", "Abrir carpeta" y "Procesar otro". Si falla al abrir, muestra el aviso traducido en la propia tarjeta.
+- **Errores:** aviso flotante sobre el botón de acción, que se puede cerrar y no desplaza la vista. Los códigos del backend se muestran traducidos en mensajes claros; en fallos genéricos o de binarios externos (`unknown`, `external_failed`) se añade el detalle técnico en texto apagado (`.muted`). Las cancelaciones solicitadas por el usuario no muestran alerta de error.
 - **Grupos de opciones excluyentes:** radios nativos con aspecto de control segmentado, para conservar el teclado y la accesibilidad.
 
 ## Design tokens
@@ -61,7 +61,9 @@ Los colores y las medidas de cada tema son tokens en `tokens.css`. Lo que los to
 ## Accesibilidad
 
 - Contraste AA como mínimo (4.5:1 en texto).
-- Todo es usable con teclado: foco visible, `Enter` ejecuta la acción y `Esc` vuelve.
+- Todo es usable con teclado: foco visible, `Enter` ejecuta la acción principal habilitada (siempre que el foco no esté en un botón, selector, área de texto o la DropZone) y `Esc` vuelve al inicio.
+- Mientras una operación está en curso (`busy`), `Esc` se ignora; si el foco está en un campo de entrada (`input`, `textarea`, `select`), `Esc` únicamente quita el foco de ese campo sin salir de la herramienta.
+- En la reordenación por botones de página, el foco permanece en el botón activo de la página recién movida.
 - La DropZone tiene una alternativa con botón; nunca depende solo de arrastrar.
 - Se respeta `prefers-reduced-motion`.
 

@@ -1,13 +1,15 @@
 // Package images implements the images→PDF half of the "PDF ↔ images"
 // tool. PDF→images renders in the frontend with pdf.js and is saved
-// through the app's SaveImages binding instead of this tool.
+// through the app's SaveImage binding instead of this tool.
 package images
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/fsout"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/tools"
@@ -21,15 +23,18 @@ func New() Tool { return Tool{} }
 func (Tool) ID() string      { return "images" }
 func (Tool) Available() bool { return true }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) == 0 {
 		return tools.Result{}, fmt.Errorf("images: no image files")
+	}
+	if err := ctx.Err(); err != nil {
+		return tools.Result{}, apperr.FromContext(err)
 	}
 	for _, in := range req.Inputs {
 		switch strings.ToLower(filepath.Ext(in)) {
 		case ".jpg", ".jpeg", ".png":
 		default:
-			return tools.Result{}, fmt.Errorf("images: %s is not a JPG or PNG file", filepath.Base(in))
+			return tools.Result{}, apperr.Wrap(apperr.UnsupportedFile, fmt.Errorf("images: %s is not a JPG or PNG file", filepath.Base(in)))
 		}
 	}
 
@@ -43,7 +48,7 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	}
 	out := f.Name()
 
-	if err := pdf.ImportImages(req.Inputs, f); err != nil {
+	if err := pdf.ImportImages(ctx, req.Inputs, f); err != nil {
 		_ = f.Close()
 		tools.RemoveQuietly(out)
 		return tools.Result{}, err

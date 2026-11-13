@@ -2,6 +2,7 @@ package tools
 
 import (
 	"fmt"
+	"io"
 	"os"
 
 	"pdfutils/internal/fsout"
@@ -45,6 +46,37 @@ func ReserveOutput(req Request) (*os.File, error) {
 // extension (image imports, image saves).
 func ReservePDF(req Request) (*os.File, error) {
 	return fsout.CreateExt(req.Inputs, req.Suffix, ".pdf")
+}
+
+// MoveOver renames src onto dst (the caller's empty reservation) and
+// falls back to streaming copy+remove across filesystems.
+func MoveOver(src, dst string) error {
+	return moveOver(src, dst, os.Rename)
+}
+
+func moveOver(src, dst string, rename func(string, string) error) error {
+	if err := rename(src, dst); err == nil {
+		return nil
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		_ = in.Close()
+		return err
+	}
+	_, copyErr := io.Copy(out, in)
+	closeErr := out.Close()
+	_ = in.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Remove(src)
 }
 
 // RemoveQuietly removes reserved-but-unused output files after a

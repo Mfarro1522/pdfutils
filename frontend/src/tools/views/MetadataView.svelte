@@ -5,16 +5,21 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
     run,
     busy = false,
+    onError,
+    clearError,
   }: {
     run: (fn: () => Promise<ToolResult>) => Promise<void>;
     busy?: boolean;
+    onError?: (err: unknown) => void;
+    clearError?: () => void;
   } = $props();
 
+  const dropSpec = toolAccept('metadata');
   let file = $state<PickedFile | null>(null);
   let mode = $state<'get' | 'set' | 'clear'>('get');
   let title = $state('');
@@ -30,11 +35,15 @@
     if (!file || busy || loading) return;
     if (mode === 'get') {
       loading = true;
+      clearError?.();
       try {
         const res = await runTool('metadata', [file.path], t(toolSuffixKey('metadata')), { mode });
         current = Object.fromEntries(
           Object.entries(res.Info ?? {}).map(([k, v]) => [k, String(v)]),
         );
+      } catch (err) {
+        current = null;
+        onError?.(err);
       } finally {
         loading = false;
       }
@@ -56,11 +65,7 @@
   {#if file}
     <FileCard name={file.name} onremove={() => ((file = null), (current = null))} />
   {:else}
-    <DropZone
-      accept=".pdf,application/pdf"
-      multiple={false}
-      onFiles={(f) => (file = f[0] ?? null)}
-    />
+    <DropZone {...dropSpec} onFiles={(f) => (file = f[0] ?? null)} />
   {/if}
   {#if file}
     <section class="panel options">

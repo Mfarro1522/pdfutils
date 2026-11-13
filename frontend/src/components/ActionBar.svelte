@@ -1,8 +1,22 @@
 <script lang="ts">
+  import { getContext, type Snippet } from 'svelte';
   import { t } from '../lib/i18n/index.svelte';
-  import type { Snippet } from 'svelte';
 
-  let { busy = false, children }: { busy?: boolean; children?: Snippet } = $props();
+  let {
+    busy = false,
+    oncancel,
+    children,
+  }: {
+    busy?: boolean;
+    oncancel?: () => void;
+    children?: Snippet;
+  } = $props();
+
+  const ctxCancel = getContext<(() => void) | undefined>('tool-cancel');
+
+  function handleCancel(): void {
+    (oncancel ?? ctxCancel)?.();
+  }
 </script>
 
 <footer class="actionbar">
@@ -11,6 +25,9 @@
       <span class="spinner" aria-hidden="true"></span>
       {t('common.busy')}
     </span>
+    <button type="button" class="btn-secondary" onclick={handleCancel}>
+      {t('common.cancel')}
+    </button>
   {/if}
   {@render children?.()}
 </footer>

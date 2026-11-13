@@ -5,7 +5,9 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
+
+  const dropSpec = toolAccept('pagenumbers');
 
   let {
     run,
@@ -45,11 +47,7 @@
   {#if file}
     <FileCard name={file.name} onremove={() => (file = null)} />
   {:else}
-    <DropZone
-      accept=".pdf,application/pdf"
-      multiple={false}
-      onFiles={(f) => (file = f[0] ?? null)}
-    />
+    <DropZone {...dropSpec} onFiles={(f) => (file = f[0] ?? null)} />
   {/if}
   {#if file}
     <section class="panel options">

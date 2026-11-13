@@ -6,6 +6,7 @@ import (
 	"context"
 	"embed"
 	"log/slog"
+	"os"
 	"time"
 
 	"github.com/wailsapp/wails/v2"
@@ -22,15 +23,19 @@ var assets embed.FS
 var startedAt = time.Now()
 
 func main() {
-	a := app.New()
+	a, err := app.New()
+	if err != nil {
+		slog.Error("init", "err", err)
+		os.Exit(1)
+	}
 
-	err := wails.Run(&options.App{
+	err = wails.Run(&options.App{
 		Title:       "pdfutils",
 		Width:       1120,
 		Height:      760,
 		MinWidth:    800,
 		MinHeight:   560,
-		AssetServer: &assetserver.Options{Assets: assets},
+		AssetServer: &assetserver.Options{Assets: assets, Handler: app.FileHandler()},
 		// Fully transparent so the glass theme can show the desktop; every
 		// other theme paints an opaque canvas over it.
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},

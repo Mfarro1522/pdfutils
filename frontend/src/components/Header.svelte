@@ -8,7 +8,11 @@
   import Icon from './Icon.svelte';
   import ToolIcon from './ToolIcon.svelte';
 
-  let { tool, back = false }: { tool?: ToolDef; back?: boolean } = $props();
+  let {
+    tool,
+    back = false,
+    backDisabled = false,
+  }: { tool?: ToolDef; back?: boolean; backDisabled?: boolean } = $props();
 
   const themeLooks = {
     auto: { label: 'common.themeAuto', icon: 'contrast' },
@@ -28,7 +32,7 @@
 
 <header class="header">
   {#if back}
-    <button class="btn-ghost btn-sm back" onclick={goHome}>
+    <button class="btn-ghost btn-sm back" onclick={goHome} disabled={backDisabled}>
       <Icon name="arrowLeft" size={16} />
       {t('common.back')}
     </button>

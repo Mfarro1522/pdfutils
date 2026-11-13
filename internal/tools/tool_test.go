@@ -1,7 +1,12 @@
 package tools
 
 import (
+	"bytes"
+	"context"
 	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -12,9 +17,9 @@ type fakeTool struct {
 	err       error
 }
 
-func (f fakeTool) ID() string                  { return f.id }
-func (f fakeTool) Available() bool             { return f.available }
-func (f fakeTool) Run(Request) (Result, error) { return f.result, f.err }
+func (f fakeTool) ID() string                                   { return f.id }
+func (f fakeTool) Available() bool                              { return f.available }
+func (f fakeTool) Run(context.Context, Request) (Result, error) { return f.result, f.err }
 
 func TestRegisterAndList(t *testing.T) {
 	r := NewRegistry()
@@ -87,7 +92,7 @@ func TestFakeToolContract(t *testing.T) {
 	if f.ID() != "t" || !f.Available() {
 		t.Fatal("unexpected fake state")
 	}
-	got, err := f.Run(Request{})
+	got, err := f.Run(context.Background(), Request{})
 	if err == nil || errors.Is(err, errors.New("other")) {
 		t.Fatal("Run must return the tool error")
 	}
@@ -102,4 +107,35 @@ func ids(ts []Tool) []string {
 		out[i] = t.ID()
 	}
 	return out
+}
+
+func TestReviewMoveOverCopyFallback(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "src.bin")
+	dst := filepath.Join(dir, "dst.bin")
+
+	want := bytes.Repeat([]byte("pdfutils-stream-payload-"), 1024)
+	if err := os.WriteFile(src, want, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Reserve an empty destination like fsout does.
+	if err := os.WriteFile(dst, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	failRename := func(string, string) error { return errors.New("EXDEV") }
+	if err := moveOver(src, dst, failRename); err != nil {
+		t.Fatalf("moveOver fallback: %v", err)
+	}
+
+	got, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatalf("read dst: %v", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("dst content mismatch: got %d bytes, want %d bytes", len(got), len(want))
+	}
+	if _, err := os.Stat(src); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("src must be removed after fallback copy, got stat err = %v", err)
+	}
 }

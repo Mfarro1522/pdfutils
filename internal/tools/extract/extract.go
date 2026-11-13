@@ -3,9 +3,11 @@
 package extract
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/tools"
 )
@@ -18,7 +20,7 @@ func New() Tool { return Tool{} }
 func (Tool) ID() string      { return "extract" }
 func (Tool) Available() bool { return true }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) != 1 {
 		return tools.Result{}, fmt.Errorf("extract: need exactly one PDF")
 	}
@@ -26,7 +28,7 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 
 	pages := strings.TrimSpace(req.String("pages", ""))
 	if pages == "" {
-		return tools.Result{}, fmt.Errorf("extract: no pages selected")
+		return tools.Result{}, apperr.Wrap(apperr.InvalidSelection, fmt.Errorf("extract: no pages selected"))
 	}
 	pageCount, err := pdf.PageCount(in)
 	if err != nil {
@@ -37,6 +39,6 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	}
 
 	return tools.RunToNewFile(req, func(out string) error {
-		return pdf.Collect(in, out, pages)
+		return pdf.Collect(ctx, in, out, pages)
 	})
 }

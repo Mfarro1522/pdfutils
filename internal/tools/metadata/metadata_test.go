@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -65,7 +66,7 @@ func str(v any) string {
 func TestGetReadsExistingStandardFields(t *testing.T) {
 	in := sampleWithInfo(t)
 
-	res, err := New().Run(tools.Request{Inputs: []string{in}, Options: map[string]any{"mode": "get"}})
+	res, err := New().Run(context.Background(), tools.Request{Inputs: []string{in}, Options: map[string]any{"mode": "get"}})
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -77,7 +78,7 @@ func TestGetReadsExistingStandardFields(t *testing.T) {
 func TestSetOverwritesStandardFields(t *testing.T) {
 	in := sampleWithInfo(t)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "metadatos",
 		Options: map[string]any{"mode": "set", "title": "Nuevo título", "author": "Ada"},
@@ -101,7 +102,7 @@ func TestSetOverwritesStandardFields(t *testing.T) {
 func TestClearScrubsEverything(t *testing.T) {
 	in := sampleWithInfo(t)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "limpio",
 		Options: map[string]any{"mode": "clear"},
@@ -122,7 +123,7 @@ func TestClearScrubsEverything(t *testing.T) {
 
 func TestClearWithoutPropertiesFails(t *testing.T) {
 	in := sample(t)
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "limpio",
 		Options: map[string]any{"mode": "clear"},
@@ -133,15 +134,15 @@ func TestClearWithoutPropertiesFails(t *testing.T) {
 
 func TestRunValidation(t *testing.T) {
 	in := sample(t)
-	if _, err := New().Run(tools.Request{Inputs: []string{in},
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in},
 		Options: map[string]any{"mode": "set"}}); err == nil {
 		t.Fatal("set without fields must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: []string{in},
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in},
 		Options: map[string]any{"mode": "nope"}}); err == nil {
 		t.Fatal("unknown mode must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil,
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil,
 		Options: map[string]any{"mode": "get"}}); err == nil {
 		t.Fatal("no inputs must fail")
 	}

@@ -6,7 +6,9 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
+
+  const dropSpec = toolAccept('organize');
 
   let {
     run,
@@ -49,8 +51,7 @@
     />
   {:else}
     <DropZone
-      accept=".pdf,application/pdf"
-      multiple={false}
+      {...dropSpec}
       onFiles={(files) => {
         file = files[0] ?? null;
         order = [];

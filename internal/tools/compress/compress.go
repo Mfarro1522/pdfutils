@@ -3,9 +3,12 @@
 package compress
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strings"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/ext"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/tools"
@@ -19,9 +22,12 @@ func New() Tool { return Tool{} }
 func (Tool) ID() string      { return "compress" }
 func (Tool) Available() bool { return true }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) != 1 {
 		return tools.Result{}, fmt.Errorf("compress: need exactly one PDF")
+	}
+	if err := ctx.Err(); err != nil {
+		return tools.Result{}, apperr.FromContext(err)
 	}
 	in := req.Inputs[0]
 	engine := req.String("engine", "pdfcpu")
@@ -35,11 +41,11 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	switch engine {
 	case "pdfcpu":
 		res, err = tools.RunToNewFile(req, func(out string) error {
-			return pdf.Optimize(in, out)
+			return pdf.Optimize(ctx, in, out)
 		})
 	case "gs":
 		res, err = tools.RunToNewFile(req, func(out string) error {
-			return compressWithGhostscript(in, out, req.String("level", "ebook"))
+			return compressWithGhostscript(ctx, in, out, req.String("level", "ebook"))
 		})
 	default:
 		return tools.Result{}, fmt.Errorf("compress: unknown engine %q", engine)
@@ -60,21 +66,26 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	return res, nil
 }
 
-func compressWithGhostscript(in, out, level string) error {
+func compressWithGhostscript(ctx context.Context, in, out, level string) error {
 	switch level {
 	case "screen", "ebook", "printer", "prepress":
 	default:
 		return fmt.Errorf("compress: unknown Ghostscript level %q", level)
 	}
 	if !ext.Detect(ext.Ghostscript) {
-		return fmt.Errorf("compress: Ghostscript (%s) is not installed", ext.Ghostscript)
+		return apperr.Wrap(apperr.DependencyMissing, fmt.Errorf("compress: Ghostscript (%s) is not installed", ext.Ghostscript))
 	}
-	_, err := ext.Invoke(ext.Ghostscript,
+	invokeCtx, cancel := context.WithTimeout(ctx, ext.GhostscriptTimeout)
+	defer cancel()
+	// Ghostscript interprets %d-style format specifiers in -sOutputFile;
+	// double any literal % so folder and file names keep their exact path.
+	escapedOut := strings.ReplaceAll(out, "%", "%%")
+	_, err := ext.Invoke(invokeCtx, ext.Ghostscript,
 		"-sDEVICE=pdfwrite",
 		"-dCompatibilityLevel=1.5",
 		fmt.Sprintf("-dPDFSETTINGS=/%s", level),
 		"-dNOPAUSE", "-dQUIET", "-dBATCH",
-		fmt.Sprintf("-sOutputFile=%s", out),
+		fmt.Sprintf("-sOutputFile=%s", escapedOut),
 		in,
 	)
 	return err

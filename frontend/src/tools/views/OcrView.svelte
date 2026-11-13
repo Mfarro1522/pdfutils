@@ -14,16 +14,17 @@
   } from '../../lib/ocrinput';
   import { ocrPdf } from '../../lib/pdfconvert';
   import { ocrLanguages, runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
     run,
     busy = false,
   }: {
-    run: (fn: () => Promise<ToolResult>) => Promise<void>;
+    run: (fn: (signal: AbortSignal) => Promise<ToolResult>) => Promise<void>;
     busy?: boolean;
   } = $props();
 
+  const dropSpec = toolAccept('ocr');
   let files = $state<PickedFile[]>([]);
   let langs = $state<string[]>([]);
   let lang = $state('');
@@ -46,12 +47,18 @@
     const suffix = t(toolSuffixKey('ocr'));
     if (isPdfSelection(files)) {
       const pdf = files[0]!;
-      await run(async () => {
+      await run(async (signal) => {
         try {
-          return await ocrPdf(pdf, lang, suffix, (d, n) => {
-            done = d;
-            total = n;
-          });
+          return await ocrPdf(
+            pdf,
+            lang,
+            suffix,
+            (d, n) => {
+              done = d;
+              total = n;
+            },
+            signal,
+          );
         } finally {
           done = 0;
           total = 0;
@@ -73,8 +80,7 @@
 <main class="tool">
   <DropZone
     compact={files.length > 0}
-    accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff"
-    multiple
+    {...dropSpec}
     onFiles={(incoming) => (files = mergeOcrSelection(files, incoming))}
   />
   {#if files.length}

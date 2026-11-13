@@ -20,19 +20,26 @@ export type ToolId =
   | 'protect'
   | 'unlock';
 
-export interface ToolDef {
-  id: ToolId;
-  category: Category;
-  icon: IconName;
+export interface AcceptSpec {
   /** accept syntax for the DropZone/file picker. */
   accept: string;
   multiple: boolean;
+}
+
+export interface ToolDef extends AcceptSpec {
+  id: ToolId;
+  category: Category;
+  icon: IconName;
+  /** Alternative input specs for modes that accept different file types. */
+  variants?: Record<string, AcceptSpec>;
 }
 
 export const categories: Category[] = ['organize', 'optimize', 'convert', 'edit', 'security'];
 
 const PDF = '.pdf,application/pdf';
 const IMAGES = '.png,.jpg,.jpeg,image/png,image/jpeg';
+const OCR_IMAGES = '.png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff';
+const OCR_ALL = `${PDF},${OCR_IMAGES}`;
 
 export const catalog: ToolDef[] = [
   { id: 'merge', category: 'organize', icon: 'merge', accept: PDF, multiple: true },
@@ -41,15 +48,30 @@ export const catalog: ToolDef[] = [
   { id: 'rotate', category: 'organize', icon: 'rotate', accept: PDF, multiple: false },
   { id: 'extract', category: 'organize', icon: 'extract', accept: PDF, multiple: false },
   { id: 'compress', category: 'optimize', icon: 'compress', accept: PDF, multiple: false },
-  { id: 'images', category: 'convert', icon: 'images', accept: IMAGES, multiple: true },
+  {
+    id: 'images',
+    category: 'convert',
+    icon: 'images',
+    accept: IMAGES,
+    multiple: true,
+    variants: {
+      toPdf: { accept: IMAGES, multiple: true },
+      toImages: { accept: PDF, multiple: false },
+    },
+  },
   { id: 'office', category: 'convert', icon: 'office', accept: '*', multiple: true },
   { id: 'pdfoffice', category: 'convert', icon: 'pdfoffice', accept: PDF, multiple: false },
   {
     id: 'ocr',
     category: 'convert',
     icon: 'ocr',
-    accept: '.pdf,.png,.jpg,.jpeg,.tif,.tiff',
+    accept: OCR_ALL,
     multiple: true,
+    variants: {
+      all: { accept: OCR_ALL, multiple: true },
+      images: { accept: OCR_IMAGES, multiple: true },
+      pdf: { accept: PDF, multiple: false },
+    },
   },
   { id: 'watermark', category: 'edit', icon: 'watermark', accept: PDF, multiple: false },
   { id: 'pagenumbers', category: 'edit', icon: 'pagenumbers', accept: PDF, multiple: false },
@@ -60,6 +82,14 @@ export const catalog: ToolDef[] = [
 
 export function toolDef(id: string): ToolDef | undefined {
   return catalog.find((tool) => tool.id === id);
+}
+
+/** Resolves the input accept/multiple specification for a tool and optional mode variant. */
+export function toolAccept(id: ToolId, variant?: string): AcceptSpec {
+  const def = catalog.find((tool) => tool.id === id);
+  if (!def) return { accept: '*', multiple: true };
+  if (variant && def.variants?.[variant]) return def.variants[variant];
+  return { accept: def.accept, multiple: def.multiple };
 }
 
 export function categoryLabelKey(category: Category): MessageKey {

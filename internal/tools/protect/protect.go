@@ -3,6 +3,7 @@
 package protect
 
 import (
+	"context"
 	"fmt"
 
 	"pdfutils/internal/pdf"
@@ -17,7 +18,7 @@ func New() Tool { return Tool{} }
 func (Tool) ID() string      { return "protect" }
 func (Tool) Available() bool { return true }
 
-func (Tool) Run(req tools.Request) (tools.Result, error) {
+func (Tool) Run(ctx context.Context, req tools.Request) (tools.Result, error) {
 	if len(req.Inputs) != 1 {
 		return tools.Result{}, fmt.Errorf("protect: need exactly one PDF")
 	}
@@ -32,6 +33,6 @@ func (Tool) Run(req tools.Request) (tools.Result, error) {
 	}
 
 	return tools.RunToNewFile(req, func(out string) error {
-		return pdf.Encrypt(req.Inputs[0], out, userPw, ownerPw)
+		return pdf.Encrypt(ctx, req.Inputs[0], out, userPw, ownerPw)
 	})
 }

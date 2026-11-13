@@ -2,17 +2,18 @@
   import ActionBar from '../../components/ActionBar.svelte';
   import DropZone from '../../components/DropZone.svelte';
   import FileList from '../../components/FileList.svelte';
+  import { codedError } from '../../lib/errors';
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { openPdf, renderPageToBlob } from '../../lib/pdfjs';
   import { runTool, saveImage, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
 
   let {
     run,
     busy = false,
   }: {
-    run: (fn: () => Promise<ToolResult>) => Promise<void>;
+    run: (fn: (signal: AbortSignal) => Promise<ToolResult>) => Promise<void>;
     busy?: boolean;
   } = $props();
 
@@ -24,11 +25,19 @@
   let totalPages = $state(0);
 
   const progress = $derived(totalPages > 0 ? `${savedPages}/${totalPages}` : '');
+  const dropSpec = $derived(toolAccept('images', direction));
 
-  async function pdfToImages(pdf: PickedFile): Promise<ToolResult> {
+  function setDirection(next: 'toPdf' | 'toImages'): void {
+    if (direction === next) return;
+    direction = next;
+    files = [];
+  }
+
+  async function pdfToImages(pdf: PickedFile, signal?: AbortSignal): Promise<ToolResult> {
     const suffix = t(toolSuffixKey('images'));
     const scale = quality === 'high' ? 2 : 1.25;
     const type = format === 'jpg' ? 'image/jpeg' : 'image/png';
+    if (signal?.aborted) throw codedError('cancelled', 'cancelled');
     const opened = await openPdf(await pdf.read());
     try {
       totalPages = opened.numPages;
@@ -37,7 +46,9 @@
       // One page at a time: bounded memory, and each page is saved as
       // soon as it is rendered.
       for (let page = 1; page <= opened.numPages; page++) {
+        if (signal?.aborted) throw codedError('cancelled', 'cancelled');
         const blob = await renderPageToBlob(opened.doc, page, scale, type);
+        if (signal?.aborted) throw codedError('cancelled', 'cancelled');
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const res = await saveImage(pdf.path, suffix, format, page, bytes);
         outputs.push(...res.Outputs);
@@ -64,7 +75,7 @@
       return;
     }
     const pdf = files[0]!;
-    await run(() => pdfToImages(pdf));
+    await run((signal) => pdfToImages(pdf, signal));
   }
 </script>
 
@@ -74,11 +85,23 @@
       <span class="label">{t('tools.images.directionLabel')}</span>
       <div class="radio-row">
         <label>
-          <input type="radio" name="img-direction" value="toPdf" bind:group={direction} />
+          <input
+            type="radio"
+            name="img-direction"
+            value="toPdf"
+            checked={direction === 'toPdf'}
+            onchange={() => setDirection('toPdf')}
+          />
           {t('tools.images.toPdf')}
         </label>
         <label>
-          <input type="radio" name="img-direction" value="toImages" bind:group={direction} />
+          <input
+            type="radio"
+            name="img-direction"
+            value="toImages"
+            checked={direction === 'toImages'}
+            onchange={() => setDirection('toImages')}
+          />
           {t('tools.images.toImages')}
         </label>
       </div>
@@ -103,8 +126,8 @@
 
   <DropZone
     compact={files.length > 0}
-    accept={direction === 'toPdf' ? '.png,.jpg,.jpeg,image/png,image/jpeg' : '.pdf,application/pdf'}
-    multiple={direction === 'toPdf'}
+    accept={dropSpec.accept}
+    multiple={dropSpec.multiple}
     onFiles={(incoming) =>
       (files = direction === 'toPdf' ? [...files, ...incoming] : [incoming[0]!])}
   />

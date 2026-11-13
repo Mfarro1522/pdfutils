@@ -1,6 +1,7 @@
 package organize
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,7 +23,7 @@ func sample(t *testing.T, pages int) string {
 func TestRunReordersAndDeletes(t *testing.T) {
 	in := sample(t, 4)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "organizado",
 		Options: map[string]any{"order": "3,1"},
@@ -40,7 +41,7 @@ func TestRunReordersAndDeletes(t *testing.T) {
 
 func TestRunKeepsAllPages(t *testing.T) {
 	in := sample(t, 3)
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "organizado",
 		Options: map[string]any{"order": "1-3"},
@@ -56,7 +57,7 @@ func TestRunKeepsAllPages(t *testing.T) {
 func TestRunValidation(t *testing.T) {
 	in := sample(t, 3)
 	for _, order := range []string{"", "abc", "0", "4", "5-9"} {
-		if _, err := New().Run(tools.Request{
+		if _, err := New().Run(context.Background(), tools.Request{
 			Inputs:  []string{in},
 			Suffix:  "x",
 			Options: map[string]any{"order": order},

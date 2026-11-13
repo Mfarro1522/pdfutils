@@ -5,7 +5,9 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
+
+  const dropSpec = toolAccept('office');
 
   let {
     run,
@@ -31,8 +33,7 @@
 
 <main class="tool">
   <DropZone
-    accept="*"
-    multiple
+    {...dropSpec}
     compact={files.length > 0}
     onFiles={(incoming) => (files = [...files, ...incoming])}
   />

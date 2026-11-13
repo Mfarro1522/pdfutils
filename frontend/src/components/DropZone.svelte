@@ -1,6 +1,12 @@
 <script lang="ts">
   import { fileAccepted } from '../lib/file-accept';
-  import { inWails, onFilesDropped, pickFiles, type PickedFile } from '../lib/filesvc.svelte';
+  import {
+    fromBrowserFile,
+    inWails,
+    onFilesDropped,
+    pickFiles,
+    type PickedFile,
+  } from '../lib/filesvc.svelte';
   import { t, tn } from '../lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
 
@@ -44,14 +50,7 @@
     if (inWails()) return;
     const files = Array.from(event.dataTransfer?.files ?? []);
     if (files.length) {
-      forward(
-        files.map((file) => ({
-          path: file.name,
-          name: file.name,
-          size: file.size,
-          read: async () => new Uint8Array(await file.arrayBuffer()),
-        })),
-      );
+      forward(files.map(fromBrowserFile));
     }
   }
 

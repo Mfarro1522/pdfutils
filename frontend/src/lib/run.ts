@@ -2,6 +2,7 @@
 import {
   AbortJob,
   BeginJob,
+  Cancel,
   ConvertPage,
   Externals,
   OCRLanguages,
@@ -98,6 +99,11 @@ export function ocrPage(
     base64: string,
   ) => Promise<void>;
   return binding(job, index, dpi, lang, bytesToBase64(bytes));
+}
+
+/** Stops the active Go operation, if any. */
+export function cancelOperation(): Promise<void> {
+  return Cancel();
 }
 
 /** The language packs Tesseract has installed. */

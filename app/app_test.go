@@ -2,10 +2,15 @@ package app
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"pdfutils/internal/ext"
 	"pdfutils/internal/testpdf"
@@ -13,8 +18,17 @@ import (
 	"pdfutils/internal/tools/pdfoffice"
 )
 
+func newTestApp(t *testing.T) *App {
+	t.Helper()
+	a, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return a
+}
+
 func TestToolsRegistryComplete(t *testing.T) {
-	a := New()
+	a := newTestApp(t)
 	got := a.Tools()
 
 	wantIDs := []string{
@@ -45,7 +59,7 @@ func TestToolsRegistryComplete(t *testing.T) {
 }
 
 func TestRunValidation(t *testing.T) {
-	a := New()
+	a := newTestApp(t)
 
 	if _, err := a.Run("", tools.Request{Inputs: []string{"a.pdf"}, Suffix: "x"}); err == nil {
 		t.Error("empty tool ID must fail")
@@ -68,7 +82,7 @@ func TestSaveImage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a := New()
+	a := newTestApp(t)
 	first, err := a.SaveImage(in, "imagenes", "png", 1, []byte("png-bytes-1"))
 	if err != nil {
 		t.Fatalf("SaveImage: %v", err)
@@ -94,7 +108,7 @@ func TestSaveImage(t *testing.T) {
 }
 
 func TestSaveImageValidation(t *testing.T) {
-	a := New()
+	a := newTestApp(t)
 	if _, err := a.SaveImage("", "x", "png", 1, []byte("a")); err == nil {
 		t.Error("missing input must fail")
 	}
@@ -107,7 +121,7 @@ func TestSaveImageValidation(t *testing.T) {
 }
 
 func TestExternals(t *testing.T) {
-	got := New().Externals()
+	got := newTestApp(t).Externals()
 	if got.Ghostscript != ext.Detect(ext.Ghostscript) {
 		t.Fatal("ghostscript detection mismatch")
 	}
@@ -116,31 +130,15 @@ func TestExternals(t *testing.T) {
 	}
 }
 
-func TestReadFile(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "small.pdf")
-	if err := os.WriteFile(p, []byte("content"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	a := New()
-	data, err := a.ReadFile(p)
-	if err != nil || string(data) != "content" {
-		t.Fatalf("ReadFile = %q (%v)", data, err)
-	}
-	if _, err := a.ReadFile(filepath.Join(t.TempDir(), "nope")); err == nil {
-		t.Fatal("missing file must fail")
-	}
-}
-
 func TestOpenFileErrorsOnMissingHandler(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	if err := New().OpenFile("/tmp/whatever"); err == nil || !strings.Contains(err.Error(), "xdg-open") {
+	if err := newTestApp(t).OpenFile("/tmp/whatever"); err == nil || !strings.HasPrefix(err.Error(), "E:dependency_missing|") || !strings.Contains(err.Error(), "xdg-open") {
 		t.Fatalf("want xdg-open error, got %v", err)
 	}
 }
 
 func TestPageJobBindings(t *testing.T) {
-	a := New()
+	a := newTestApp(t)
 	t.Cleanup(func() { a.Shutdown(context.Background()) })
 
 	input := filepath.Join(t.TempDir(), "doc.pdf")
@@ -181,7 +179,245 @@ func TestPageJobBindings(t *testing.T) {
 }
 
 func TestOCRLanguagesBinding(t *testing.T) {
-	if _, err := New().OCRLanguages(); err != nil {
+	if _, err := newTestApp(t).OCRLanguages(); err != nil {
 		t.Errorf("OCRLanguages: %v", err)
 	}
+}
+
+func TestReviewErrorCodes(t *testing.T) {
+	a := newTestApp(t)
+	dir := t.TempDir()
+
+	twoPages := filepath.Join(dir, "two.pdf")
+	if err := os.WriteFile(twoPages, testpdf.Build(2), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plain := filepath.Join(dir, "plain.pdf")
+	if err := os.WriteFile(plain, testpdf.Build(1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	garbage := filepath.Join(dir, "garbage.pdf")
+	if err := os.WriteFile(garbage, []byte("not a valid pdf"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	protRes, err := a.Run("protect", tools.Request{
+		Inputs:  []string{plain},
+		Suffix:  "locked",
+		Options: map[string]any{"userPw": "secret"},
+	})
+	if err != nil {
+		t.Fatalf("protect: %v", err)
+	}
+	protected := protRes.Outputs[0]
+
+	cases := []struct {
+		name   string
+		toolID string
+		req    tools.Request
+		prefix string
+	}{
+		{
+			name:   "encrypted-pdf-in-merge",
+			toolID: "merge",
+			req:    tools.Request{Inputs: []string{protected, plain}, Suffix: "m"},
+			prefix: "E:encrypted|",
+		},
+		{
+			name:   "wrong-password-in-unlock",
+			toolID: "unlock",
+			req: tools.Request{
+				Inputs:  []string{protected},
+				Suffix:  "u",
+				Options: map[string]any{"password": "wrong"},
+			},
+			prefix: "E:wrong_password|",
+		},
+		{
+			name:   "missing-file",
+			toolID: "compress",
+			req:    tools.Request{Inputs: []string{filepath.Join(dir, "missing.pdf")}, Suffix: "c"},
+			prefix: "E:not_found|",
+		},
+		{
+			name:   "out-of-range-extract",
+			toolID: "extract",
+			req: tools.Request{
+				Inputs:  []string{twoPages},
+				Suffix:  "e",
+				Options: map[string]any{"pages": "99"},
+			},
+			prefix: "E:invalid_selection|",
+		},
+		{
+			name:   "garbage-pdf",
+			toolID: "rotate",
+			req: tools.Request{
+				Inputs:  []string{garbage},
+				Suffix:  "r",
+				Options: map[string]any{"angle": float64(90)},
+			},
+			prefix: "E:invalid_pdf|",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := a.Run(tc.toolID, tc.req)
+			if err == nil {
+				t.Fatalf("expected error with prefix %q, got nil", tc.prefix)
+			}
+			if !strings.HasPrefix(err.Error(), tc.prefix) {
+				t.Fatalf("got %q, want prefix %q", err.Error(), tc.prefix)
+			}
+		})
+	}
+}
+
+func TestReviewCancelLeavesNoOutput(t *testing.T) {
+	binDir := t.TempDir()
+	readyFile := filepath.Join(binDir, "gs.started")
+	gsStub := filepath.Join(binDir, "gs")
+	body := "#!/bin/sh\n: > \"" + readyFile + "\"\nexec sleep 30\n"
+	if err := os.WriteFile(gsStub, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	inDir := t.TempDir()
+	inFile := filepath.Join(inDir, "doc.pdf")
+	if err := os.WriteFile(inFile, testpdf.Build(1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	a := newTestApp(t)
+	errCh := make(chan error, 1)
+	go func() {
+		_, err := a.Run("compress", tools.Request{
+			Inputs:  []string{inFile},
+			Suffix:  "c",
+			Options: map[string]any{"engine": "gs", "level": "ebook"},
+		})
+		errCh <- err
+	}()
+
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if _, err := os.Stat(readyFile); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			a.Cancel()
+			t.Fatal("gs stub did not start in time")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	a.Cancel()
+
+	select {
+	case err := <-errCh:
+		if err == nil || !strings.HasPrefix(err.Error(), "E:cancelled|") {
+			t.Fatalf("got %v, want E:cancelled|...", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Run did not abort promptly after Cancel()")
+	}
+
+	entries, err := os.ReadDir(inDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "doc.pdf" {
+		var names []string
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("leftover files after cancel: %v", names)
+	}
+}
+
+func TestReviewFileHandler(t *testing.T) {
+	srv := httptest.NewServer(FileHandler())
+	defer srv.Close()
+
+	dir := t.TempDir()
+	samplePath := filepath.Join(dir, "sample file%.pdf")
+	payload := []byte("%PDF-1.4 sample payload bytes")
+	if err := os.WriteFile(samplePath, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("get-valid-file", func(t *testing.T) {
+		resp, err := http.Get(srv.URL + "/localfile?path=" + url.QueryEscape(samplePath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want 200", resp.StatusCode)
+		}
+		got, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != string(payload) {
+			t.Fatalf("body = %q, want %q", got, payload)
+		}
+	})
+
+	t.Run("head-valid-file", func(t *testing.T) {
+		resp, err := http.Head(srv.URL + "/localfile?path=" + url.QueryEscape(samplePath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want 200", resp.StatusCode)
+		}
+		if resp.ContentLength != int64(len(payload)) {
+			t.Fatalf("Content-Length = %d, want %d", resp.ContentLength, len(payload))
+		}
+		got, _ := io.ReadAll(resp.Body)
+		if len(got) != 0 {
+			t.Fatalf("HEAD body len = %d, want 0", len(got))
+		}
+	})
+
+	t.Run("relative-and-empty-path", func(t *testing.T) {
+		for _, q := range []string{"?path=relative.pdf", ""} {
+			resp, err := http.Get(srv.URL + "/localfile" + q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Fatalf("query %q status = %d, want 400", q, resp.StatusCode)
+			}
+		}
+	})
+
+	t.Run("directory-and-missing", func(t *testing.T) {
+		for _, p := range []string{dir, filepath.Join(dir, "nope.pdf")} {
+			resp, err := http.Get(srv.URL + "/localfile?path=" + url.QueryEscape(p))
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusNotFound {
+				t.Fatalf("path %q status = %d, want 404", p, resp.StatusCode)
+			}
+		}
+	})
+
+	t.Run("post-method-not-allowed", func(t *testing.T) {
+		resp, err := http.Post(srv.URL+"/localfile?path="+url.QueryEscape(samplePath), "text/plain", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Fatalf("POST status = %d, want 405", resp.StatusCode)
+		}
+	})
 }

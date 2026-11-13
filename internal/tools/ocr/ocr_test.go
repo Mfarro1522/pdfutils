@@ -1,6 +1,7 @@
 package ocr
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,7 +74,7 @@ func TestUnavailableWithoutTesseract(t *testing.T) {
 func TestRunSingleImage(t *testing.T) {
 	fakeTesseract(t, onePageFixture(t))
 
-	res, err := newTool(t).Run(tools.Request{
+	res, err := newTool(t).Run(context.Background(), tools.Request{
 		Inputs:  []string{imageFile(t, "scan.png")},
 		Suffix:  "ocr",
 		Options: map[string]any{"lang": "spa"},
@@ -92,7 +93,7 @@ func TestRunSingleImage(t *testing.T) {
 func TestRunMergesMultipleImages(t *testing.T) {
 	fakeTesseract(t, onePageFixture(t))
 
-	res, err := newTool(t).Run(tools.Request{
+	res, err := newTool(t).Run(context.Background(), tools.Request{
 		Inputs: []string{imageFile(t, "a.png"), imageFile(t, "b.jpg")},
 		Suffix: "ocr",
 	})
@@ -107,7 +108,7 @@ func TestRunMergesMultipleImages(t *testing.T) {
 func TestRunRejectsPDFWithoutAJob(t *testing.T) {
 	fakeTesseract(t, "unused")
 	in := []string{imageFile(t, "doc.pdf")}
-	if _, err := newTool(t).Run(tools.Request{Inputs: in, Suffix: "x"}); err == nil {
+	if _, err := newTool(t).Run(context.Background(), tools.Request{Inputs: in, Suffix: "x"}); err == nil {
 		t.Fatal("non-image input must fail")
 	}
 }
@@ -129,7 +130,7 @@ func TestRunPDFJobKeepsPagesThatAlreadyHadText(t *testing.T) {
 	dir, _ := jobs.Dir(job)
 
 	// Only page 2 is a scan: pages 1 and 3 come from the original.
-	if err := tool.AddPage(job, 2, 300, "eng", []byte("jpeg bytes")); err != nil {
+	if err := tool.AddPage(context.Background(), job, 2, 300, "eng", []byte("jpeg bytes")); err != nil {
 		t.Fatalf("AddPage: %v", err)
 	}
 	calls, err := os.ReadFile(log)
@@ -143,7 +144,7 @@ func TestRunPDFJobKeepsPagesThatAlreadyHadText(t *testing.T) {
 		}
 	}
 
-	res, err := tool.Run(tools.Request{
+	res, err := tool.Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "ocr",
 		Options: map[string]any{"job": job, "pages": float64(3)},
@@ -176,7 +177,7 @@ func TestRunPDFJobWithNothingToRecognizeFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = New(jobs).Run(tools.Request{
+	_, err = New(jobs).Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "ocr",
 		Options: map[string]any{"job": job, "pages": float64(1)},
@@ -196,20 +197,20 @@ func TestAddPageValidation(t *testing.T) {
 	defer jobs.Close()
 	tool := New(jobs)
 
-	if err := tool.AddPage("nope", 1, 300, "spa", []byte("x")); err == nil {
+	if err := tool.AddPage(context.Background(), "nope", 1, 300, "spa", []byte("x")); err == nil {
 		t.Fatal("unknown job must fail")
 	}
 	job, err := jobs.Begin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := tool.AddPage(job, 0, 300, "spa", []byte("x")); err == nil {
+	if err := tool.AddPage(context.Background(), job, 0, 300, "spa", []byte("x")); err == nil {
 		t.Fatal("page index must be 1-based")
 	}
-	if err := tool.AddPage(job, 1, 0, "spa", []byte("x")); err == nil {
+	if err := tool.AddPage(context.Background(), job, 1, 0, "spa", []byte("x")); err == nil {
 		t.Fatal("dpi must be positive")
 	}
-	if err := tool.AddPage(job, 1, 300, "spa", nil); err == nil {
+	if err := tool.AddPage(context.Background(), job, 1, 300, "spa", nil); err == nil {
 		t.Fatal("empty image must fail")
 	}
 }
@@ -229,21 +230,21 @@ func TestAddPageReportsTesseractFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = New(jobs).AddPage(job, 1, 300, "spa", []byte("x"))
+	err = New(jobs).AddPage(context.Background(), job, 1, 300, "spa", []byte("x"))
 	if err == nil || !strings.Contains(err.Error(), "spa") {
 		t.Fatalf("want the tesseract message, got %v", err)
 	}
 }
 
 func TestRunWithoutInputsFails(t *testing.T) {
-	if _, err := newTool(t).Run(tools.Request{Suffix: "x"}); err == nil {
+	if _, err := newTool(t).Run(context.Background(), tools.Request{Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
 }
 
 func TestRunPDFJobUnknownJobFails(t *testing.T) {
 	in := filepath.Join(t.TempDir(), "a.pdf")
-	_, err := newTool(t).Run(tools.Request{
+	_, err := newTool(t).Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "x",
 		Options: map[string]any{"job": "nope", "pages": float64(1)},
@@ -264,7 +265,7 @@ func TestNoPDFErrorCarriesTesseractOutput(t *testing.T) {
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	tool := newTool(t)
-	_, err := tool.Run(tools.Request{Inputs: []string{imageFile(t, "a.png")}, Suffix: "ocr"})
+	_, err := tool.Run(context.Background(), tools.Request{Inputs: []string{imageFile(t, "a.png")}, Suffix: "ocr"})
 	if err == nil || !strings.Contains(err.Error(), "Can't open pdf") {
 		t.Errorf("err = %v", err)
 	}

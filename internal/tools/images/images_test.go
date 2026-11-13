@@ -2,6 +2,7 @@ package images
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -32,7 +33,7 @@ func imageFile(t *testing.T, name string) string {
 func TestRunBuildsPDFFromImages(t *testing.T) {
 	in := []string{imageFile(t, "a.png"), imageFile(t, "b.png")}
 
-	res, err := New().Run(tools.Request{Inputs: in, Suffix: "imagenes"})
+	res, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "imagenes"})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -64,7 +65,7 @@ func jpegFile(t *testing.T, name string) string {
 
 func TestRunAcceptsJpgExtension(t *testing.T) {
 	in := []string{jpegFile(t, "photo.jpg")}
-	res, err := New().Run(tools.Request{Inputs: in, Suffix: "imagenes"})
+	res, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "imagenes"})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -75,10 +76,10 @@ func TestRunAcceptsJpgExtension(t *testing.T) {
 
 func TestRunRejectsOtherTypes(t *testing.T) {
 	in := []string{imageFile(t, "notes.txt")}
-	if _, err := New().Run(tools.Request{Inputs: in, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "x"}); err == nil {
 		t.Fatal("non-image input must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
 }

@@ -1,6 +1,7 @@
 package office
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -67,7 +68,7 @@ func TestRunConvertsDocuments(t *testing.T) {
 	fakeSoffice(t, fixture)
 
 	in := []string{docFile(t, "carta.docx"), docFile(t, "notas.odt")}
-	res, err := New().Run(tools.Request{Inputs: in, Suffix: "convertido"})
+	res, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "convertido"})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -91,10 +92,10 @@ func TestRunFailsWhenNothingProduced(t *testing.T) {
 	t.Setenv("PATH", dir)
 
 	in := []string{docFile(t, "carta.docx")}
-	if _, err := New().Run(tools.Request{Inputs: in, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "x"}); err == nil {
 		t.Fatal("missing conversion must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
 }

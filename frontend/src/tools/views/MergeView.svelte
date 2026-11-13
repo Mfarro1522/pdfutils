@@ -5,7 +5,9 @@
   import type { PickedFile } from '../../lib/filesvc.svelte';
   import { t } from '../../lib/i18n/index.svelte';
   import { runTool, type ToolResult } from '../../lib/run';
-  import { toolActionKey, toolSuffixKey } from '../catalog';
+  import { toolAccept, toolActionKey, toolSuffixKey } from '../catalog';
+
+  const dropSpec = toolAccept('merge');
 
   let {
     run,
@@ -44,8 +46,7 @@
 <main class="tool">
   <DropZone
     compact={files.length > 0}
-    accept=".pdf,application/pdf"
-    multiple
+    {...dropSpec}
     onFiles={(incoming) => (files = [...files, ...incoming])}
   />
   {#if files.length}

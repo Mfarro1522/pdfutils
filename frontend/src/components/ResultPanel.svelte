@@ -1,13 +1,26 @@
 <script lang="ts">
+  import { hasVisibleDetail, parseError, type ParsedError } from '../lib/errors';
   import { t, tn } from '../lib/i18n/index.svelte';
   import { OpenFile, OpenFolder, type ToolResult } from '../lib/run';
   import Icon from './Icon.svelte';
 
   let { result, onanother }: { result: ToolResult; onanother: () => void } = $props();
 
+  let openError = $state<ParsedError | null>(null);
+
   function base(path: string): string {
     const parts = path.split(/[\\/]/);
     return parts[parts.length - 1] || path;
+  }
+
+  async function tryOpen(fn: () => Promise<void>): Promise<void> {
+    openError = null;
+    try {
+      await fn();
+    } catch (err) {
+      const parsed = parseError(err);
+      if (parsed.code !== 'cancelled') openError = parsed;
+    }
   }
 
   const pagesWithoutText = $derived(Number(result.Info?.pagesWithoutText ?? 0));
@@ -66,7 +79,7 @@
         <li>
           <span class="file-icon"><Icon name="file" size={18} /></span>
           <span class="name">{base(out)}</span>
-          <button class="btn-ghost btn-sm" onclick={() => void OpenFile(out)}>
+          <button class="btn-ghost btn-sm" onclick={() => void tryOpen(() => OpenFile(out))}>
             <Icon name="external" size={16} />
             {t('common.openFile')}
           </button>
@@ -74,8 +87,19 @@
       {/each}
     </ul>
   </div>
+  {#if openError}
+    <div class="notice danger" role="alert">
+      <Icon name="alert" size={18} />
+      <div>
+        <p>{openError.message}</p>
+        {#if hasVisibleDetail(openError)}
+          <p class="muted">{openError.detail}</p>
+        {/if}
+      </div>
+    </div>
+  {/if}
   <div class="buttons">
-    <button class="btn-secondary" onclick={() => void OpenFolder(result.Outputs[0])}>
+    <button class="btn-secondary" onclick={() => void tryOpen(() => OpenFolder(result.Outputs[0]))}>
       <Icon name="folder" size={16} />
       {t('common.openFolder')}
     </button>
@@ -185,6 +209,16 @@
   .notice :global(svg) {
     flex: none;
     margin-top: var(--space-1);
+  }
+
+  .notice.danger {
+    color: var(--color-text);
+    background: var(--color-danger-soft);
+    border: 1px solid var(--color-danger);
+  }
+
+  .notice.danger > :global(svg) {
+    color: var(--color-danger);
   }
 
   .outputs {

@@ -1,6 +1,7 @@
 package rotate
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,7 +23,7 @@ func sample(t *testing.T, pages int) string {
 func TestRunRotatesWholeDocument(t *testing.T) {
 	in := sample(t, 3)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "rotado",
 		Options: map[string]any{"angle": float64(90)},
@@ -40,7 +41,7 @@ func TestRunRotatesWholeDocument(t *testing.T) {
 
 func TestRunSelectedPages(t *testing.T) {
 	in := sample(t, 3)
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "rotado",
 		Options: map[string]any{"angle": float64(180), "pages": "2"},
@@ -60,11 +61,11 @@ func TestRunValidation(t *testing.T) {
 		{"angle": float64(90), "pages": "9"},
 		{"angle": float64(90), "pages": "abc"},
 	} {
-		if _, err := New().Run(tools.Request{Inputs: []string{in}, Suffix: "x", Options: opts}); err == nil {
+		if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in}, Suffix: "x", Options: opts}); err == nil {
 			t.Fatalf("options %v must fail", opts)
 		}
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
 }

@@ -1,6 +1,7 @@
 package split
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,7 +47,7 @@ func TestParseRangesErrors(t *testing.T) {
 func TestRunByRanges(t *testing.T) {
 	in := sample(t, 5)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "dividido",
 		Options: map[string]any{"mode": "ranges", "ranges": "1-2,3-5"},
@@ -72,7 +73,7 @@ func TestRunByRanges(t *testing.T) {
 func TestRunOnePerPage(t *testing.T) {
 	in := sample(t, 3)
 
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "dividido",
 		Options: map[string]any{"mode": "each"},
@@ -92,7 +93,7 @@ func TestRunOnePerPage(t *testing.T) {
 
 func TestRunSinglePagesAsGroups(t *testing.T) {
 	in := sample(t, 4)
-	res, err := New().Run(tools.Request{
+	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "dividido",
 		Options: map[string]any{"mode": "ranges", "ranges": "2,4"},
@@ -107,13 +108,13 @@ func TestRunSinglePagesAsGroups(t *testing.T) {
 
 func TestRunValidatesInput(t *testing.T) {
 	in := sample(t, 3)
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: []string{in, in}, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: []string{in, in}, Suffix: "x"}); err == nil {
 		t.Fatal("two inputs must fail")
 	}
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "x",
 		Options: map[string]any{"mode": "ranges", "ranges": "9-9"},
@@ -124,7 +125,7 @@ func TestRunValidatesInput(t *testing.T) {
 
 func TestRunLeavesNoGarbageOnFailure(t *testing.T) {
 	in := sample(t, 3)
-	_, err := New().Run(tools.Request{
+	_, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "dividido",
 		Options: map[string]any{"mode": "ranges", "ranges": "1-2,4-5"},

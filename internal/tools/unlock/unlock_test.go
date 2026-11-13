@@ -1,6 +1,7 @@
 package unlock
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -17,7 +18,7 @@ func TestWrongPasswordFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	protected, err := protect.New().Run(tools.Request{
+	protected, err := protect.New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "protegido",
 		Options: map[string]any{"userPw": "right"},
@@ -26,7 +27,7 @@ func TestWrongPasswordFails(t *testing.T) {
 		t.Fatalf("protect: %v", err)
 	}
 
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs:  protected.Outputs,
 		Suffix:  "x",
 		Options: map[string]any{"password": "wrong"},
@@ -34,12 +35,12 @@ func TestWrongPasswordFails(t *testing.T) {
 		t.Fatal("wrong password must fail")
 	}
 
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs: []string{in}, Suffix: "x", Options: map[string]any{"password": ""},
 	}); err == nil {
 		t.Fatal("empty password must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x",
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x",
 		Options: map[string]any{"password": "a"}}); err == nil {
 		t.Fatal("no inputs must fail")
 	}

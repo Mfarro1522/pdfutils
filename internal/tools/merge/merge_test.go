@@ -1,6 +1,7 @@
 package merge
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -27,7 +28,7 @@ func inputs(t *testing.T, n ...int) []string {
 func TestRunMergesAllPages(t *testing.T) {
 	in := inputs(t, 2, 3, 1)
 
-	res, err := New().Run(tools.Request{Inputs: in, Suffix: "unido"})
+	res, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "unido"})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -47,7 +48,7 @@ func TestRunMergesAllPages(t *testing.T) {
 
 func TestRunNeedsTwoPDFs(t *testing.T) {
 	in := inputs(t, 3)
-	if _, err := New().Run(tools.Request{Inputs: in, Suffix: "unido"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "unido"}); err == nil {
 		t.Fatal("one input must fail")
 	}
 }
@@ -59,7 +60,7 @@ func TestRunRemovesReservationOnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := inputs(t, 2)
-	_, err := New().Run(tools.Request{Inputs: append(in, bad), Suffix: "unido"})
+	_, err := New().Run(context.Background(), tools.Request{Inputs: append(in, bad), Suffix: "unido"})
 	if err == nil {
 		t.Fatal("invalid input must fail")
 	}
@@ -70,11 +71,11 @@ func TestRunRemovesReservationOnError(t *testing.T) {
 
 func TestRunNeverOverwrites(t *testing.T) {
 	in := inputs(t, 2, 2)
-	first, err := New().Run(tools.Request{Inputs: in, Suffix: "unido"})
+	first, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "unido"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := New().Run(tools.Request{Inputs: in, Suffix: "unido"})
+	second, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "unido"})
 	if err != nil {
 		t.Fatal(err)
 	}

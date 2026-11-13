@@ -10,11 +10,20 @@ import (
 	"pdfutils/internal/tools"
 )
 
+func mustNew(t *testing.T) *App {
+	t.Helper()
+	a, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return a
+}
+
 // smoke runs a tool end to end through App.Run — the same path the UI
 // takes — and checks that a valid PDF came out.
 func smoke(t *testing.T, toolID string, inputs []string, opts map[string]any) tools.Result {
 	t.Helper()
-	a := New()
+	a := mustNew(t)
 	res, err := a.Run(toolID, tools.Request{Inputs: inputs, Suffix: "salida", Options: opts})
 	if err != nil {
 		t.Fatalf("%s: Run: %v", toolID, err)
@@ -81,7 +90,7 @@ func TestSmokeProtectUnlock(t *testing.T) {
 // outputs that legitimately need a password to open.
 func smokeNoValidate(t *testing.T, toolID string, inputs []string, opts map[string]any) tools.Result {
 	t.Helper()
-	a := New()
+	a := mustNew(t)
 	res, err := a.Run(toolID, tools.Request{Inputs: inputs, Suffix: "salida", Options: opts})
 	if err != nil {
 		t.Fatalf("%s: Run: %v", toolID, err)
@@ -97,7 +106,7 @@ func smokeNoValidate(t *testing.T, toolID string, inputs []string, opts map[stri
 
 func TestSmokeMetadataGet(t *testing.T) {
 	dir := t.TempDir()
-	a := New()
+	a := mustNew(t)
 	res, err := a.Run("metadata", tools.Request{
 		Inputs:  []string{pdfIn(t, dir, "d.pdf", 1)},
 		Suffix:  "salida",
@@ -116,7 +125,7 @@ func TestSmokeMetadataGet(t *testing.T) {
 func TestSmokeUnavailableTool(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
-	a := New()
+	a := mustNew(t)
 
 	in := pdfIn(t, dir, "img.png", 1)
 	if _, err := a.Run("ocr", tools.Request{Inputs: []string{in}, Suffix: "x"}); err == nil {

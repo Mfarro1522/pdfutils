@@ -1,15 +1,19 @@
 // File service: picks and reads files with real absolute paths inside
 // Wails (native dialogs and drag & drop), falling back to browser File
 // objects during plain `vite dev`.
-import { PickFiles, ReadFile } from '../../wailsjs/go/app/App';
+import { PickFiles } from '../../wailsjs/go/app/App';
 import { OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime';
-import { base64ToBytes } from './base64';
+import { codedError } from './errors';
 
-// The generated declaration says number[], but Wails transports Go
-// []byte as a base64 string; alias the real shape.
-const readFileBinding = ReadFile as unknown as (path: string) => Promise<string>;
+let nextSeq = 0;
+
+function nextId(): string {
+  nextSeq += 1;
+  return `file-${nextSeq}`;
+}
 
 export interface PickedFile {
+  id: string;
   /** Absolute path in Wails; the file name in browser mode. */
   path: string;
   name: string;
@@ -22,23 +26,39 @@ export function inWails(): boolean {
   return typeof window !== 'undefined' && !!(window as { go?: unknown }).go;
 }
 
+/** Builds the asset-server streaming URL for a local absolute path. */
+export function localFileUrl(path: string): string {
+  return `/localfile?path=${encodeURIComponent(path)}`;
+}
+
 function basename(path: string): string {
   const parts = path.split(/[\\/]/);
   return parts[parts.length - 1] || path;
 }
 
+async function readLocalFile(path: string): Promise<Uint8Array> {
+  const res = await fetch(localFileUrl(path));
+  if (!res.ok) {
+    if (res.status === 404) throw codedError('not_found', `${path} (HTTP 404)`);
+    throw new Error(`local file fetch failed (HTTP ${res.status})`);
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
 function fromPath(path: string): PickedFile {
   return {
+    id: nextId(),
     path,
     name: basename(path),
     size: -1,
-    // Wails transports Go []byte as a base64 string.
-    read: async () => base64ToBytes(await readFileBinding(path)),
+    read: () => readLocalFile(path),
   };
 }
 
-function fromBrowserFile(file: File): PickedFile {
+/** Wraps a browser `File` object into a `PickedFile` with a unique UI id. */
+export function fromBrowserFile(file: File): PickedFile {
   return {
+    id: nextId(),
     path: file.name,
     name: file.name,
     size: file.size,

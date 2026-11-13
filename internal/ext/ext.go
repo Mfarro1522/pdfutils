@@ -7,9 +7,16 @@ package ext
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
+	"syscall"
+	"time"
+
+	"pdfutils/internal/apperr"
 )
 
 // Binary names of the optional external tools.
@@ -18,6 +25,13 @@ const (
 	LibreOffice = "soffice"
 	Tesseract   = "tesseract"
 	XDGOpen     = "xdg-open"
+)
+
+// Per-invocation timeouts for optional external binaries.
+const (
+	GhostscriptTimeout = 10 * time.Minute
+	LibreOfficeTimeout = 5 * time.Minute
+	TesseractTimeout   = 5 * time.Minute
 )
 
 // Availability reports which optional binaries were found on PATH.
@@ -33,7 +47,7 @@ func Detect(bin string) bool {
 	return err == nil
 }
 
-// DetectAll checks every optional binary; called once at startup.
+// DetectAll checks every optional binary on each query.
 func DetectAll() Availability {
 	return Availability{
 		Ghostscript: Detect(Ghostscript),
@@ -42,18 +56,41 @@ func DetectAll() Availability {
 	}
 }
 
-// Invoke runs bin with explicit arguments and returns its combined
-// output. The error carries the output to explain what went wrong.
-func Invoke(bin string, args ...string) (string, error) {
+// Invoke runs bin with explicit arguments under ctx and returns its
+// combined output. On cancellation or deadline expiration, the entire
+// child process group is killed and the error carries apperr.Cancelled
+// or apperr.Timeout.
+func Invoke(ctx context.Context, bin string, args ...string) (string, error) {
 	if !Detect(bin) {
-		return "", fmt.Errorf("ext: %s not found", bin)
+		return "", apperr.Wrap(apperr.DependencyMissing, fmt.Errorf("ext: %s not found", bin))
 	}
+	if err := ctx.Err(); err != nil {
+		return "", apperr.FromContext(fmt.Errorf("ext: %s: %w", bin, err))
+	}
+
 	var out bytes.Buffer
-	cmd := exec.Command(bin, args...)
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Stdout = &out
 	cmd.Stderr = &out
+	// Put the child in its own process group so cancelling kills any
+	// helper processes it spawned (e.g. soffice.bin or shell wrappers).
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+			return err
+		}
+		return os.ErrProcessDone
+	}
+	cmd.WaitDelay = 500 * time.Millisecond
+
 	if err := cmd.Run(); err != nil {
-		return out.String(), fmt.Errorf("ext: %s: %w: %s", bin, err, out.String())
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return out.String(), apperr.FromContext(fmt.Errorf("ext: %s: %w", bin, ctxErr))
+		}
+		return out.String(), apperr.Wrap(apperr.ExternalFailed, fmt.Errorf("ext: %s: %w: %s", bin, err, out.String()))
 	}
 	return out.String(), nil
 }
@@ -66,7 +103,9 @@ func TesseractLangs() ([]string, error) {
 	if !Detect(Tesseract) {
 		return []string{}, nil
 	}
-	out, err := Invoke(Tesseract, "--list-langs")
+	ctx, cancel := context.WithTimeout(context.Background(), TesseractTimeout)
+	defer cancel()
+	out, err := Invoke(ctx, Tesseract, "--list-langs")
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +125,7 @@ func TesseractLangs() ([]string, error) {
 // not wait for the viewer to close.
 func OpenPath(path string) error {
 	if !Detect(XDGOpen) {
-		return fmt.Errorf("ext: %s not found", XDGOpen)
+		return apperr.Wrap(apperr.DependencyMissing, fmt.Errorf("ext: %s not found", XDGOpen))
 	}
 	cmd := exec.Command(XDGOpen, path)
 	if err := cmd.Start(); err != nil {

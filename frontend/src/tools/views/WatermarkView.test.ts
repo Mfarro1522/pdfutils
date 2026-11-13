@@ -7,6 +7,7 @@ const runMock = vi.hoisted(() => vi.fn());
 vi.mock('../../../wailsjs/go/app/App', () => ({
   AbortJob: vi.fn(),
   BeginJob: vi.fn(),
+  Cancel: vi.fn(),
   ConvertPage: vi.fn(),
   Externals: vi.fn(),
   OCRLanguages: vi.fn(),
@@ -14,7 +15,6 @@ vi.mock('../../../wailsjs/go/app/App', () => ({
   OpenFile: vi.fn(),
   OpenFolder: vi.fn(),
   PickFiles: vi.fn(),
-  ReadFile: vi.fn(),
   Run: runMock,
   SaveImage: vi.fn(),
   Tools: vi.fn(),

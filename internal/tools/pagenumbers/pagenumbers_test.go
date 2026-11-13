@@ -1,6 +1,7 @@
 package pagenumbers
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -28,7 +29,7 @@ func TestRunAllPositionsAndFormats(t *testing.T) {
 		{"position": "top-center"},
 		{"position": "top-left", "start": float64(4)},
 	} {
-		res, err := New().Run(tools.Request{Inputs: []string{in}, Suffix: "numerado", Options: opts})
+		res, err := New().Run(context.Background(), tools.Request{Inputs: []string{in}, Suffix: "numerado", Options: opts})
 		if err != nil {
 			t.Fatalf("options %v: %v", opts, err)
 		}
@@ -43,17 +44,17 @@ func TestRunAllPositionsAndFormats(t *testing.T) {
 
 func TestRunValidation(t *testing.T) {
 	in := sample(t)
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs: []string{in}, Suffix: "x", Options: map[string]any{"format": "roman"},
 	}); err == nil {
 		t.Fatal("unknown format must fail")
 	}
-	if _, err := New().Run(tools.Request{
+	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs: []string{in}, Suffix: "x", Options: map[string]any{"position": "middle"},
 	}); err == nil {
 		t.Fatal("unknown position must fail")
 	}
-	if _, err := New().Run(tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
+	if _, err := New().Run(context.Background(), tools.Request{Inputs: nil, Suffix: "x"}); err == nil {
 		t.Fatal("no inputs must fail")
 	}
 }

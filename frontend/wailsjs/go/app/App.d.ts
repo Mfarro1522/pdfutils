@@ -11,6 +11,8 @@ export function AbortJob(arg1:string):Promise<void>;
 
 export function BeginJob():Promise<string>;
 
+export function Cancel():Promise<void>;
+
 export function ConvertPage(arg1:string,arg2:number,arg3:pdfoffice.Page):Promise<void>;
 
 export function Externals():Promise<ext.Availability>;
@@ -24,8 +26,6 @@ export function OpenFile(arg1:string):Promise<void>;
 export function OpenFolder(arg1:string):Promise<void>;
 
 export function PickFiles(arg1:string,arg2:Array<frontend.FileFilter>):Promise<Array<string>>;
-
-export function ReadFile(arg1:string):Promise<Array<number>>;
 
 export function Run(arg1:string,arg2:tools.Request):Promise<tools.Result>;
 

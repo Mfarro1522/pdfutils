@@ -10,6 +10,10 @@ export function BeginJob() {
   return window['go']['app']['App']['BeginJob']();
 }
 
+export function Cancel() {
+  return window['go']['app']['App']['Cancel']();
+}
+
 export function ConvertPage(arg1, arg2, arg3) {
   return window['go']['app']['App']['ConvertPage'](arg1, arg2, arg3);
 }
@@ -36,10 +40,6 @@ export function OpenFolder(arg1) {
 
 export function PickFiles(arg1, arg2) {
   return window['go']['app']['App']['PickFiles'](arg1, arg2);
-}
-
-export function ReadFile(arg1) {
-  return window['go']['app']['App']['ReadFile'](arg1);
 }
 
 export function Run(arg1, arg2) {

@@ -9,17 +9,22 @@ package pdf
 
 import (
 	"context"
-	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf16"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
+
+	"pdfutils/internal/apperr"
 )
 
 // newConfig returns an isolated, stateless configuration: no user
@@ -42,6 +47,48 @@ func recoverPanic(op string, errp *error) {
 	}
 }
 
+func classifyErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return apperr.Wrap(apperr.Timeout, err)
+	case errors.Is(err, context.Canceled):
+		return apperr.Wrap(apperr.Cancelled, err)
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, fs.ErrPermission):
+		return apperr.Wrap(apperr.NotFound, err)
+	case errors.Is(err, pdfcpu.ErrEncrypted),
+		errors.Is(err, pdfcpu.ErrWrongPassword),
+		errors.Is(err, pdfcpu.ErrOwnerPasswordRequired):
+		return apperr.Wrap(apperr.Encrypted, err)
+	default:
+		return apperr.Wrap(apperr.InvalidPDF, err)
+	}
+}
+
+func classifyDecryptErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return apperr.Wrap(apperr.Timeout, err)
+	case errors.Is(err, context.Canceled):
+		return apperr.Wrap(apperr.Cancelled, err)
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, fs.ErrPermission):
+		return apperr.Wrap(apperr.NotFound, err)
+	case errors.Is(err, pdfcpu.ErrWrongPassword), errors.Is(err, pdfcpu.ErrOwnerPasswordRequired):
+		return apperr.Wrap(apperr.WrongPassword, err)
+	case errors.Is(err, pdfcpu.ErrNotEncrypted):
+		return apperr.Wrap(apperr.NotEncrypted, err)
+	case errors.Is(err, pdfcpu.ErrEncrypted):
+		return apperr.Wrap(apperr.Encrypted, err)
+	default:
+		return apperr.Wrap(apperr.InvalidPDF, err)
+	}
+}
+
 // PageCount returns the number of pages of the PDF at path. It passes
 // an explicit configuration: PageCountFile would load pdfcpu's global
 // config and can fail on an unusable XDG_CONFIG_HOME.
@@ -50,13 +97,13 @@ func PageCount(path string) (count int, err error) {
 
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, fmt.Errorf("pdf: open %s: %w", path, err)
+		return 0, classifyErr(fmt.Errorf("pdf: open %s: %w", path, err))
 	}
 	defer func() { _ = f.Close() }()
 
 	n, err := api.PageCount(context.Background(), f, newConfig())
 	if err != nil {
-		return 0, fmt.Errorf("pdf: page count %s: %w", path, err)
+		return 0, classifyErr(fmt.Errorf("pdf: page count %s: %w", path, err))
 	}
 	return n, nil
 }
@@ -66,7 +113,7 @@ func Validate(path string) (err error) {
 	defer recoverPanic("validate", &err)
 
 	if err := api.ValidateFile(context.Background(), path, newConfig(), nil); err != nil {
-		return fmt.Errorf("pdf: validate %s: %w", path, err)
+		return classifyErr(fmt.Errorf("pdf: validate %s: %w", path, err))
 	}
 	return nil
 }
@@ -76,13 +123,13 @@ func Validate(path string) (err error) {
 // out-of-range selections silently, so bounds are enforced here.
 func ValidSelection(pageCount int, sel string) error {
 	bad := func(tok string) error {
-		return fmt.Errorf("pdf: selection %q: %q outside 1-%d", sel, tok, pageCount)
+		return apperr.Wrap(apperr.InvalidSelection, fmt.Errorf("pdf: selection %q: %q outside 1-%d", sel, tok, pageCount))
 	}
 	for _, tok := range strings.Split(sel, ",") {
 		tok = strings.TrimSpace(tok)
 		switch strings.ToLower(tok) {
 		case "":
-			return fmt.Errorf("pdf: selection %q: empty entry", sel)
+			return apperr.Wrap(apperr.InvalidSelection, fmt.Errorf("pdf: selection %q: empty entry", sel))
 		case "even", "odd", "l":
 			continue
 		}
@@ -131,38 +178,38 @@ func selection(pages string) []string {
 }
 
 // Merge concatenates the input PDFs into out.
-func Merge(inputs []string, out string) (err error) {
+func Merge(ctx context.Context, inputs []string, out string) (err error) {
 	defer recoverPanic("merge", &err)
-	if err := api.MergeCreateFile(context.Background(), inputs, out, false, newConfig()); err != nil {
-		return fmt.Errorf("pdf: merge: %w", err)
+	if err := api.MergeCreateFile(ctx, inputs, out, false, newConfig()); err != nil {
+		return classifyErr(fmt.Errorf("pdf: merge: %w", err))
 	}
 	return nil
 }
 
 // Collect builds a new PDF at out with the pages of in given by sel
 // (a comma selection, honoring order and duplicates).
-func Collect(in, out, sel string) (err error) {
+func Collect(ctx context.Context, in, out, sel string) (err error) {
 	defer recoverPanic("collect", &err)
-	if err := api.CollectFile(context.Background(), in, out, selection(sel), newConfig()); err != nil {
-		return fmt.Errorf("pdf: collect: %w", err)
+	if err := api.CollectFile(ctx, in, out, selection(sel), newConfig()); err != nil {
+		return classifyErr(fmt.Errorf("pdf: collect: %w", err))
 	}
 	return nil
 }
 
 // Optimize rewrites in into out with pdfcpu's optimizer.
-func Optimize(in, out string) (err error) {
+func Optimize(ctx context.Context, in, out string) (err error) {
 	defer recoverPanic("optimize", &err)
-	if err := api.OptimizeFile(context.Background(), in, out, newConfig(), nil); err != nil {
-		return fmt.Errorf("pdf: optimize: %w", err)
+	if err := api.OptimizeFile(ctx, in, out, newConfig(), nil); err != nil {
+		return classifyErr(fmt.Errorf("pdf: optimize: %w", err))
 	}
 	return nil
 }
 
 // Rotate turns the selected pages (all when empty) by degrees.
-func Rotate(in, out string, degrees int, pages string) (err error) {
+func Rotate(ctx context.Context, in, out string, degrees int, pages string) (err error) {
 	defer recoverPanic("rotate", &err)
-	if err := api.RotateFile(context.Background(), in, out, degrees, selection(pages), newConfig()); err != nil {
-		return fmt.Errorf("pdf: rotate: %w", err)
+	if err := api.RotateFile(ctx, in, out, degrees, selection(pages), newConfig()); err != nil {
+		return classifyErr(fmt.Errorf("pdf: rotate: %w", err))
 	}
 	return nil
 }
@@ -171,7 +218,7 @@ func Rotate(in, out string, degrees int, pages string) (err error) {
 // image fit to the page). It writes with its own handle because
 // ImportImagesFile treats an existing outFile as a base PDF to append
 // into, which collides with our empty reservation.
-func ImportImages(images []string, w io.Writer) (err error) {
+func ImportImages(ctx context.Context, images []string, w io.Writer) (err error) {
 	defer recoverPanic("import images", &err)
 
 	var files []*os.File
@@ -184,54 +231,57 @@ func ImportImages(images []string, w io.Writer) (err error) {
 	for _, p := range images {
 		f, err := os.Open(p)
 		if err != nil {
-			return fmt.Errorf("pdf: open %s: %w", p, err)
+			return classifyErr(fmt.Errorf("pdf: open %s: %w", p, err))
 		}
 		files = append(files, f)
 		readers = append(readers, f)
 	}
 
-	if err := api.ImportImages(context.Background(), nil, w, readers, pdfcpu.DefaultImportConfig(), newConfig()); err != nil {
-		return fmt.Errorf("pdf: import images: %w", err)
+	if err := api.ImportImages(ctx, nil, w, readers, pdfcpu.DefaultImportConfig(), newConfig()); err != nil {
+		if ctx.Err() != nil {
+			return apperr.FromContext(fmt.Errorf("pdf: import images: %w", ctx.Err()))
+		}
+		return apperr.Wrap(apperr.UnsupportedFile, fmt.Errorf("pdf: import images: %w", err))
 	}
 	return nil
 }
 
 // Encrypt writes an AES-encrypted copy of in at out.
-func Encrypt(in, out, userPw, ownerPw string) (err error) {
+func Encrypt(ctx context.Context, in, out, userPw, ownerPw string) (err error) {
 	defer recoverPanic("encrypt", &err)
 	conf := newConfig()
 	conf.UserPW = userPw
 	conf.OwnerPW = ownerPw
 	conf.EncryptUsingAES = true
 	conf.EncryptKeyLength = 256
-	if err := api.EncryptFile(context.Background(), in, out, conf); err != nil {
-		return fmt.Errorf("pdf: encrypt: %w", err)
+	if err := api.EncryptFile(ctx, in, out, conf); err != nil {
+		return classifyErr(fmt.Errorf("pdf: encrypt: %w", err))
 	}
 	return nil
 }
 
 // Decrypt writes a decrypted copy of in at out; pw must open it.
-func Decrypt(in, out, pw string) (err error) {
+func Decrypt(ctx context.Context, in, out, pw string) (err error) {
 	defer recoverPanic("decrypt", &err)
 	conf := newConfig()
 	conf.UserPW = pw
-	if err := api.DecryptFile(context.Background(), in, out, conf); err != nil {
-		return fmt.Errorf("pdf: decrypt: %w", err)
+	if err := api.DecryptFile(ctx, in, out, conf); err != nil {
+		return classifyDecryptErr(fmt.Errorf("pdf: decrypt: %w", err))
 	}
 	return nil
 }
 
 // AddTextStamp stamps text over the selected pages (all when empty)
 // using a pdfcpu descriptor (e.g. "position:bc, points:12").
-func AddTextStamp(in, out, text, desc, pages string) (err error) {
+func AddTextStamp(ctx context.Context, in, out, text, desc, pages string) (err error) {
 	defer recoverPanic("stamp", &err)
 	conf := newConfig()
-	wm, err := api.TextWatermark(context.Background(), text, desc, true, false, 0, conf)
+	wm, err := api.TextWatermark(ctx, text, desc, true, false, 0, conf)
 	if err != nil {
-		return fmt.Errorf("pdf: stamp: %w", err)
+		return classifyErr(fmt.Errorf("pdf: stamp: %w", err))
 	}
-	if err := api.AddWatermarksFile(context.Background(), in, out, selection(pages), wm, conf); err != nil {
-		return fmt.Errorf("pdf: stamp: %w", err)
+	if err := api.AddWatermarksFile(ctx, in, out, selection(pages), wm, conf); err != nil {
+		return classifyErr(fmt.Errorf("pdf: stamp: %w", err))
 	}
 	return nil
 }
@@ -250,20 +300,20 @@ var standardProperties = map[string]string{
 // path, decoded: standard names (Title, Author…) plus custom entries.
 // api.Properties cannot be used here: its map is only filled when
 // pdfcpu itself writes properties, so existing documents read empty.
-func InfoDict(path string) (props map[string]string, err error) {
+func InfoDict(ctx context.Context, path string) (props map[string]string, err error) {
 	defer recoverPanic("info dict", &err)
 
-	ctx, err := readValidated(path)
+	pdfCtx, err := readValidated(ctx, path)
 	if err != nil {
 		return nil, err
 	}
 	props = map[string]string{}
-	if ctx.Info == nil {
+	if pdfCtx.Info == nil {
 		return props, nil
 	}
-	d, err := ctx.DereferenceDict(*ctx.Info)
+	d, err := pdfCtx.DereferenceDict(*pdfCtx.Info)
 	if err != nil {
-		return nil, fmt.Errorf("pdf: info dict %s: %w", path, err)
+		return nil, classifyErr(fmt.Errorf("pdf: info dict %s: %w", path, err))
 	}
 	for k, v := range d {
 		if s := decodeInfoValue(v); s != "" {
@@ -275,7 +325,7 @@ func InfoDict(path string) (props map[string]string, err error) {
 
 // SetProperties writes a copy of in at out with the given fields
 // added to (or overwritten in) the information dictionary.
-func SetProperties(in, out string, props map[string]string) (err error) {
+func SetProperties(ctx context.Context, in, out string, props map[string]string) (err error) {
 	defer recoverPanic("set properties", &err)
 	normalized := make(map[string]string, len(props))
 	for k, v := range props {
@@ -284,33 +334,33 @@ func SetProperties(in, out string, props map[string]string) (err error) {
 		}
 		normalized[k] = v
 	}
-	if err := api.AddPropertiesFile(context.Background(), in, out, normalized, newConfig()); err != nil {
-		return fmt.Errorf("pdf: set properties: %w", err)
+	if err := api.AddPropertiesFile(ctx, in, out, normalized, newConfig()); err != nil {
+		return classifyErr(fmt.Errorf("pdf: set properties: %w", err))
 	}
 	return nil
 }
 
 // ClearProperties removes every information dictionary entry and the
 // catalog XMP metadata of in, writing the scrubbed copy at out.
-func ClearProperties(in, out string) (err error) {
+func ClearProperties(ctx context.Context, in, out string) (err error) {
 	defer recoverPanic("clear properties", &err)
 
-	ctx, err := readValidated(in)
+	pdfCtx, err := readValidated(ctx, in)
 	if err != nil {
 		return err
 	}
 	removed := false
-	if ctx.Info != nil {
-		d, err := ctx.DereferenceDict(*ctx.Info)
+	if pdfCtx.Info != nil {
+		d, err := pdfCtx.DereferenceDict(*pdfCtx.Info)
 		if err != nil {
-			return fmt.Errorf("pdf: clear properties: %w", err)
+			return classifyErr(fmt.Errorf("pdf: clear properties: %w", err))
 		}
 		for k := range d {
 			delete(d, k)
 			removed = true
 		}
 	}
-	if root, err := ctx.Catalog(); err == nil {
+	if root, err := pdfCtx.Catalog(); err == nil {
 		if _, ok := root["Metadata"]; ok {
 			delete(root, "Metadata")
 			removed = true
@@ -319,24 +369,24 @@ func ClearProperties(in, out string) (err error) {
 	if !removed {
 		return fmt.Errorf("pdf: clear properties: nothing to clear")
 	}
-	if err := api.WriteContextFile(context.Background(), ctx, out); err != nil {
-		return fmt.Errorf("pdf: clear properties: %w", err)
+	if err := api.WriteContextFile(ctx, pdfCtx, out); err != nil {
+		return classifyErr(fmt.Errorf("pdf: clear properties: %w", err))
 	}
 	return nil
 }
 
-func readValidated(path string) (*model.Context, error) {
+func readValidated(ctx context.Context, path string) (*model.Context, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("pdf: open %s: %w", path, err)
+		return nil, classifyErr(fmt.Errorf("pdf: open %s: %w", path, err))
 	}
 	defer func() { _ = f.Close() }()
 
-	ctx, err := api.ReadAndValidate(context.Background(), f, newConfig())
+	pdfCtx, err := api.ReadAndValidate(ctx, f, newConfig())
 	if err != nil {
-		return nil, fmt.Errorf("pdf: read %s: %w", path, err)
+		return nil, classifyErr(fmt.Errorf("pdf: read %s: %w", path, err))
 	}
-	return ctx, nil
+	return pdfCtx, nil
 }
 
 // decodeInfoValue best-effort decodes an Info dict value into text.
@@ -349,7 +399,7 @@ func decodeInfoValue(v any) string {
 		}
 		return decodeTextBytes(b)
 	case types.HexLiteral:
-		b, err := hex.DecodeString(strings.TrimPrefix(string(value), "<"))
+		b, err := value.Bytes()
 		if err != nil {
 			return ""
 		}
@@ -359,14 +409,81 @@ func decodeInfoValue(v any) string {
 	}
 }
 
-func decodeTextBytes(b []byte) string {
-	// UTF-16BE with BOM, as written by many producers.
-	if len(b) >= 2 && b[0] == 0xFE && b[1] == 0xFF {
-		runes := make([]rune, 0, len(b)/2)
-		for i := 2; i+1 < len(b); i += 2 {
-			runes = append(runes, rune(uint16(b[i])<<8|uint16(b[i+1])))
-		}
-		return string(runes)
+// ISO 32000-1:2008 Table D.2, PDFDocEncoding entries outside straight Latin-1.
+var pdfDocEncoding = map[byte]rune{
+	0x18: 0x02d8,
+	0x19: 0x02c7,
+	0x1a: 0x02c6,
+	0x1b: 0x02d9,
+	0x1c: 0x02dd,
+	0x1d: 0x02db,
+	0x1e: 0x02da,
+	0x1f: 0x02dc,
+	0x80: 0x2022,
+	0x81: 0x2020,
+	0x82: 0x2021,
+	0x83: 0x2026,
+	0x84: 0x2014,
+	0x85: 0x2013,
+	0x86: 0x0192,
+	0x87: 0x2044,
+	0x88: 0x2039,
+	0x89: 0x203a,
+	0x8a: 0x2212,
+	0x8b: 0x2030,
+	0x8c: 0x201e,
+	0x8d: 0x201c,
+	0x8e: 0x201d,
+	0x8f: 0x2018,
+	0x90: 0x2019,
+	0x91: 0x201a,
+	0x92: 0x2122,
+	0x93: 0xfb01,
+	0x94: 0xfb02,
+	0x95: 0x0141,
+	0x96: 0x0152,
+	0x97: 0x0160,
+	0x98: 0x0178,
+	0x99: 0x017d,
+	0x9a: 0x0131,
+	0x9b: 0x0142,
+	0x9c: 0x0153,
+	0x9d: 0x0161,
+	0x9e: 0x017e,
+	0xa0: 0x20ac,
+}
+
+func pdfDocEncodingRune(b byte) rune {
+	if r, ok := pdfDocEncoding[b]; ok {
+		return r
 	}
-	return string(b)
+	if b == 0x09 || b == 0x0a || b == 0x0d || (b >= 0x20 && b <= 0x7e) || (b >= 0xa1 && b != 0xad) {
+		return rune(b)
+	}
+	return unicode.ReplacementChar
+}
+
+func decodeTextBytes(b []byte) string {
+	// UTF-16BE with BOM, handling surrogate pairs via unicode/utf16.
+	if len(b) >= 2 && b[0] == 0xFE && b[1] == 0xFF {
+		u16 := make([]uint16, 0, (len(b)-2)/2)
+		for i := 2; i+1 < len(b); i += 2 {
+			u16 = append(u16, uint16(b[i])<<8|uint16(b[i+1]))
+		}
+		s := string(utf16.Decode(u16))
+		if (len(b)-2)%2 != 0 {
+			s += string(unicode.ReplacementChar)
+		}
+		return s
+	}
+	// UTF-8 with BOM (PDF 2.0).
+	if len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF {
+		return strings.ToValidUTF8(string(b[3:]), string(unicode.ReplacementChar))
+	}
+	// PDFDocEncoding (ISO 32000-1 Table D.2).
+	runes := make([]rune, len(b))
+	for i, c := range b {
+		runes[i] = pdfDocEncodingRune(c)
+	}
+	return string(runes)
 }

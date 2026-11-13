@@ -1,9 +1,13 @@
 package ext
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"pdfutils/internal/apperr"
 )
 
 // fakePath returns a temp dir set as PATH, optionally containing an
@@ -78,5 +82,49 @@ func TestDetectAll(t *testing.T) {
 	}
 	if got.Ghostscript || got.LibreOffice {
 		t.Errorf("ghostscript/libreoffice should be false, got %+v", got)
+	}
+}
+
+func TestReviewInvokeCancel(t *testing.T) {
+	if !Detect("sleep") {
+		t.Skip("sleep not installed")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(80*time.Millisecond, cancel)
+
+	start := time.Now()
+	_, err := Invoke(ctx, "sleep", "30")
+	elapsed := time.Since(start)
+
+	if elapsed >= 2*time.Second {
+		t.Fatalf("Invoke took %v after cancel, want < 2s", elapsed)
+	}
+	if err == nil {
+		t.Fatal("cancelled Invoke must fail")
+	}
+	if got := apperr.CodeOf(err); got != apperr.Cancelled {
+		t.Fatalf("CodeOf(err) = %q, want %q (%v)", got, apperr.Cancelled, err)
+	}
+}
+
+func TestReviewInvokeTimeout(t *testing.T) {
+	if !Detect("sleep") {
+		t.Skip("sleep not installed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
+	defer cancel()
+
+	start := time.Now()
+	_, err := Invoke(ctx, "sleep", "30")
+	elapsed := time.Since(start)
+
+	if elapsed >= 2*time.Second {
+		t.Fatalf("Invoke took %v after timeout, want < 2s", elapsed)
+	}
+	if err == nil {
+		t.Fatal("timed-out Invoke must fail")
+	}
+	if got := apperr.CodeOf(err); got != apperr.Timeout {
+		t.Fatalf("CodeOf(err) = %q, want %q (%v)", got, apperr.Timeout, err)
 	}
 }

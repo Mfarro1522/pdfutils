@@ -6,11 +6,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"pdfutils/internal/apperr"
 	"pdfutils/internal/ext"
 	"pdfutils/internal/fsout"
 	"pdfutils/internal/spool"
@@ -32,8 +36,9 @@ import (
 	"pdfutils/internal/tools/watermark"
 )
 
-// maxReadBytes caps file reads for thumbnails (100 MB).
-const maxReadBytes = 100 << 20
+// shutdownWait bounds how long Shutdown waits for a cancelled operation to
+// unwind before clearing the job spool.
+const shutdownWait = 3 * time.Second
 
 // App holds the state shared by all bound methods.
 type App struct {
@@ -42,10 +47,15 @@ type App struct {
 	jobs      *spool.Store
 	pdfoffice *pdfoffice.Tool
 	ocr       *ocr.Tool
+
+	mu       sync.Mutex
+	opSeq    uint64
+	opCancel context.CancelFunc
+	opDone   chan struct{}
 }
 
 // New builds the app with every tool registered.
-func New() *App {
+func New() (*App, error) {
 	jobs := spool.NewStore()
 	pdfOffice := pdfoffice.New(jobs)
 	ocrTool := ocr.New(jobs)
@@ -69,10 +79,11 @@ func New() *App {
 		ocrTool,
 	} {
 		if err := r.Register(t); err != nil {
-			panic(fmt.Sprintf("app: register %s: %v", t.ID(), err))
+			jobs.Close()
+			return nil, fmt.Errorf("app: register %s: %w", t.ID(), err)
 		}
 	}
-	return &App{registry: r, jobs: jobs, pdfoffice: pdfOffice, ocr: ocrTool}
+	return &App{registry: r, jobs: jobs, pdfoffice: pdfOffice, ocr: ocrTool}, nil
 }
 
 // Startup is called by Wails once the runtime is ready.
@@ -80,10 +91,65 @@ func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
 }
 
-// Shutdown is called by Wails on exit: a job interrupted by closing the
-// window must not leave pages of the user's documents in the temp dir.
+// Shutdown is called by Wails on exit: any active operation is cancelled and
+// awaited briefly before clearing the spool so temp files do not linger.
 func (a *App) Shutdown(_ context.Context) {
+	a.mu.Lock()
+	cancel := a.opCancel
+	done := a.opDone
+	a.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	if done != nil {
+		select {
+		case <-done:
+		case <-time.After(shutdownWait):
+		}
+	}
 	a.jobs.Close()
+}
+
+func (a *App) startOp() (context.Context, func()) {
+	base := a.ctx
+	if base == nil {
+		base = context.Background()
+	}
+	ctx, cancel := context.WithCancel(base)
+	done := make(chan struct{})
+
+	a.mu.Lock()
+	a.opSeq++
+	seq := a.opSeq
+	prev := a.opCancel
+	a.opCancel = cancel
+	a.opDone = done
+	a.mu.Unlock()
+
+	if prev != nil {
+		prev()
+	}
+
+	return ctx, func() {
+		cancel()
+		close(done)
+		a.mu.Lock()
+		if a.opSeq == seq {
+			a.opCancel = nil
+			a.opDone = nil
+		}
+		a.mu.Unlock()
+	}
+}
+
+// Cancel stops the currently running tool or page conversion, if any.
+func (a *App) Cancel() {
+	a.mu.Lock()
+	cancel := a.opCancel
+	a.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 // ToolInfo describes a registered tool for the UI.
@@ -114,22 +180,39 @@ func (a *App) Tools() []ToolInfo {
 // side; the Wails promise keeps the UI responsive with a spinner.
 func (a *App) Run(toolID string, req tools.Request) (tools.Result, error) {
 	if toolID == "" {
-		return tools.Result{}, errors.New("no tool selected")
+		return tools.Result{}, apperr.Format(errors.New("no tool selected"))
 	}
 	if len(req.Inputs) == 0 {
-		return tools.Result{}, errors.New("no input files")
+		return tools.Result{}, apperr.Format(errors.New("no input files"))
 	}
 	if req.Suffix == "" {
-		return tools.Result{}, errors.New("no output suffix")
+		return tools.Result{}, apperr.Format(errors.New("no output suffix"))
 	}
 	t, ok := a.registry.Get(toolID)
 	if !ok {
-		return tools.Result{}, fmt.Errorf("unknown tool %q", toolID)
+		return tools.Result{}, apperr.Format(fmt.Errorf("unknown tool %q", toolID))
 	}
 	if !t.Available() {
-		return tools.Result{}, fmt.Errorf("tool %q is not available", toolID)
+		msg := fmt.Sprintf("tool %q is not available", toolID)
+		if dep, ok := t.(tools.Dependent); ok && dep.Dependency() != "" {
+			msg = fmt.Sprintf("%s: %s not installed", msg, dep.Dependency())
+		}
+		return tools.Result{}, apperr.Format(apperr.New(apperr.DependencyMissing, msg))
 	}
-	return t.Run(req)
+	for _, in := range req.Inputs {
+		if _, err := os.Stat(in); err != nil {
+			return tools.Result{}, apperr.Format(err)
+		}
+	}
+
+	ctx, finish := a.startOp()
+	defer finish()
+
+	res, err := t.Run(ctx, req)
+	if err != nil {
+		return tools.Result{}, apperr.Format(err)
+	}
+	return res, nil
 }
 
 // SaveImage writes one page rendered by pdf.js in the frontend as
@@ -140,13 +223,13 @@ func (a *App) Run(toolID string, req tools.Request) (tools.Result, error) {
 // the bytes as a base64 string.
 func (a *App) SaveImage(input, suffix, format string, index int, data []byte) (tools.Result, error) {
 	if input == "" {
-		return tools.Result{}, errors.New("no input file")
+		return tools.Result{}, apperr.Format(errors.New("no input file"))
 	}
 	if len(data) == 0 {
-		return tools.Result{}, errors.New("no image data")
+		return tools.Result{}, apperr.Format(errors.New("no image data"))
 	}
 	if index < 1 {
-		return tools.Result{}, errors.New("page index must be 1-based")
+		return tools.Result{}, apperr.Format(errors.New("page index must be 1-based"))
 	}
 	ext := ".png"
 	if format == "jpg" || format == "jpeg" {
@@ -155,17 +238,17 @@ func (a *App) SaveImage(input, suffix, format string, index int, data []byte) (t
 
 	f, err := fsout.CreateExt([]string{input}, fmt.Sprintf("%s_%d", suffix, index), ext)
 	if err != nil {
-		return tools.Result{}, err
+		return tools.Result{}, apperr.Format(err)
 	}
 	out := f.Name()
 	if _, err := f.Write(data); err != nil {
 		_ = f.Close()
 		tools.RemoveQuietly(out)
-		return tools.Result{}, fmt.Errorf("save image %d: %w", index, err)
+		return tools.Result{}, apperr.Format(fmt.Errorf("save image %d: %w", index, err))
 	}
 	if err := f.Close(); err != nil {
 		tools.RemoveQuietly(out)
-		return tools.Result{}, fmt.Errorf("save image %d: %w", index, err)
+		return tools.Result{}, apperr.Format(fmt.Errorf("save image %d: %w", index, err))
 	}
 	return tools.Result{Outputs: []string{out}}, nil
 }
@@ -175,7 +258,11 @@ func (a *App) SaveImage(input, suffix, format string, index int, data []byte) (t
 // Run passing the job ID in the options. One call per page keeps the
 // frontend's memory flat.
 func (a *App) BeginJob() (string, error) {
-	return a.jobs.Begin()
+	job, err := a.jobs.Begin()
+	if err != nil {
+		return "", apperr.Format(err)
+	}
+	return job, nil
 }
 
 // AbortJob discards a job that will not reach Run.
@@ -186,19 +273,27 @@ func (a *App) AbortJob(job string) {
 // ConvertPage hands one extracted page (1-based index) to the PDF →
 // Word/PowerPoint job. Wails transports the images as base64.
 func (a *App) ConvertPage(job string, index int, page pdfoffice.Page) error {
-	return a.pdfoffice.AddPage(job, index, page)
+	ctx, finish := a.startOp()
+	defer finish()
+	return apperr.Format(a.pdfoffice.AddPage(ctx, job, index, page))
 }
 
 // OCRPage recognizes one page (1-based index) rendered by the frontend
 // at the given resolution. It blocks for as long as Tesseract takes.
 func (a *App) OCRPage(job string, index, dpi int, lang string, image []byte) error {
-	return a.ocr.AddPage(job, index, dpi, lang, image)
+	ctx, finish := a.startOp()
+	defer finish()
+	return apperr.Format(a.ocr.AddPage(ctx, job, index, dpi, lang, image))
 }
 
 // OCRLanguages lists the language packs Tesseract has installed: which
 // ones exist depends on the system, so the UI cannot hardcode them.
 func (a *App) OCRLanguages() ([]string, error) {
-	return ext.TesseractLangs()
+	langs, err := ext.TesseractLangs()
+	if err != nil {
+		return nil, apperr.Format(err)
+	}
+	return langs, nil
 }
 
 // Externals reports which optional external binaries exist, so the UI
@@ -214,35 +309,65 @@ func (a *App) PickFiles(title string, filters []runtime.FileFilter) ([]string, e
 		Filters: filters,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("app: pick files: %w", err)
+		return nil, apperr.Format(fmt.Errorf("app: pick files: %w", err))
 	}
 	return paths, nil
 }
 
-// ReadFile returns the bytes of a local file so the frontend can
-// render thumbnails with pdf.js.
-func (a *App) ReadFile(path string) ([]byte, error) {
-	fi, err := os.Stat(path)
-	if err != nil {
-		return nil, fmt.Errorf("app: stat %s: %w", path, err)
+// FileHandler returns an http.Handler for the Wails asset server that streams
+// local regular files from GET /localfile?path=<abs> without buffering through RPC.
+func FileHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/localfile" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+			return
+		}
+		p := r.URL.Query().Get("path")
+		if p == "" || !filepath.IsAbs(p) {
+			http.Error(w, "absolute path required", http.StatusBadRequest)
+			return
+		}
+		f, err := os.Open(p)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer func() { _ = f.Close() }()
+		fi, err := f.Stat()
+		if err != nil || !fi.Mode().IsRegular() {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeContent(w, r, fi.Name(), fi.ModTime(), f)
+	})
+}
+
+// openFailure keeps the code OpenPath already set (a missing xdg-open is
+// a missing dependency) and marks anything else as an external failure.
+func openFailure(err error) error {
+	if apperr.CodeOf(err) != apperr.Unknown {
+		return err
 	}
-	if fi.Size() > maxReadBytes {
-		return nil, fmt.Errorf("app: %s is too large to preview (%d MB)",
-			filepath.Base(path), fi.Size()>>20)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("app: read %s: %w", path, err)
-	}
-	return data, nil
+	return apperr.Wrap(apperr.ExternalFailed, err)
 }
 
 // OpenFile opens a file with the desktop handler.
 func (a *App) OpenFile(path string) error {
-	return ext.OpenPath(path)
+	if err := ext.OpenPath(path); err != nil {
+		return apperr.Format(openFailure(err))
+	}
+	return nil
 }
 
 // OpenFolder opens the folder containing path.
 func (a *App) OpenFolder(path string) error {
-	return ext.OpenPath(filepath.Dir(path))
+	if err := ext.OpenPath(filepath.Dir(path)); err != nil {
+		return apperr.Format(openFailure(err))
+	}
+	return nil
 }
