@@ -422,44 +422,76 @@
   }
 }
 
-/* Paper: warm cream stock and dark brown ink for low-fatigue reading. */
+/*
+ * Paper: a ballpoint sketch on a white sheet. One blue ink draws text,
+ * borders, icons and markers; soft fills become light hatching instead
+ * of color washes. The rules that hand the display font to headings and
+ * buttons live in themes.css; figures, file names and input text stay
+ * in --font-sans (the arcade theme taught that display fonts garble
+ * numbers).
+ */
 :root[data-theme='paper'] {
   color-scheme: light;
 
-  --color-bg: #f3ead8;
-  --color-surface: #faf4e6;
-  --color-sunken: #e7dcc6;
-  --color-raised: #fdf9f0;
-  --color-text: #2b2118;
-  --color-text-muted: #5c4b3b;
-  --color-border: #d8cbb3;
-  --color-border-strong: #8c7b65;
+  /* Near-white stock: background and surfaces stay above 0.9 luminance. */
+  --color-bg: #fcfcfa;
+  --color-surface: #ffffff;
+  --color-sunken: #f1f4f8;
+  --color-raised: #ffffff;
+  --color-text: #1f5a96;
+  --color-text-muted: #43698f;
+  --color-border: #c6d6e6;
+  --color-border-strong: #1f5a96;
 
-  --color-primary: #9e3b24;
-  --color-primary-hover: #85301c;
-  --color-primary-soft: #f2dfd8;
-  --color-on-primary: #fdf9f0;
-  --color-focus: #9e3b24;
+  /* The only action color is the ink itself. */
+  --color-primary: #1f5a96;
+  --color-primary-hover: #174a7d;
+  --color-primary-soft: #eef4fa;
+  --color-on-primary: #ffffff;
+  --color-focus: #1f5a96;
 
-  --color-danger: #9e2a22;
-  --color-danger-soft: #f6dfd9;
-  --color-on-danger: #fdf9f0;
-  --color-success: #1f6840;
-  --color-success-soft: #dfeee3;
-  --color-on-success: #fdf9f0;
-  --color-warning: #7c4a08;
-  --color-warning-soft: #f5e6c8;
+  --color-danger: #b3362b;
+  --color-danger-soft: #f9e9e7;
+  --color-on-danger: #ffffff;
+  --color-success: #2e6b46;
+  --color-success-soft: #e9f3ec;
+  --color-on-success: #ffffff;
+  --color-warning: #8a5300;
+  --color-warning-soft: #f7efdd;
 
-  --cat-organize: #9e3b24;
-  --cat-organize-soft: #f2dfd8;
-  --cat-optimize: #855210;
-  --cat-optimize-soft: #f3e4c6;
-  --cat-convert: #26548c;
-  --cat-convert-soft: #dde6f2;
-  --cat-edit: #5e3f99;
-  --cat-edit-soft: #e7e0f4;
-  --cat-security: #1f6840;
-  --cat-security-soft: #dfeee3;
+  /* The brand square is drawn with the same pen. */
+  --color-brand: #1f5a96;
+  --color-on-brand: #ffffff;
 
-  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c4b3b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  /* Category markers as muted ballpoint pens: red, green, blue. They
+     decorate icons only and never mark actions. */
+  --cat-organize: #b3362b;
+  --cat-organize-soft: #f9e9e7;
+  --cat-optimize: #2e6b46;
+  --cat-optimize-soft: #e9f3ec;
+  --cat-convert: #1f5a96;
+  --cat-convert-soft: #eef4fa;
+  --cat-edit: #b3362b;
+  --cat-edit-soft: #f9e9e7;
+  --cat-security: #2e6b46;
+  --cat-security-soft: #e9f3ec;
+
+  /* Handwritten display font; body text, figures and inputs stay sans. */
+  --font-hand: 'Patrick Hand', var(--font-sans);
+
+  /* Hand-drawn boxes: uneven corners, a 2px pen stroke, and a second
+     misregistered stroke as the only shadow (hard, zero blur). */
+  --sketch-line: 2px;
+  --radius-sm: 4px 10px 5px 9px / 9px 5px 10px 4px;
+  --radius-md: 6px 14px 7px 12px / 11px 7px 14px 6px;
+  --radius-lg: 18px 6px 20px 8px / 8px 20px 6px 18px;
+  --shadow-sm: 2px 2px 0 0 #c6d6e6;
+  --shadow-md: 3px 3px 0 0 #c6d6e6;
+  --shadow-lg: 3px 3px 0 0 #c6d6e6;
+  --ring: 0 0 0 var(--sketch-line) var(--color-primary);
+
+  /* Pencil hatching for soft fills: icon tiles, hovers, drag targets. */
+  --hatch: repeating-linear-gradient(45deg, rgba(31, 90, 150, 0.1) 0 2px, transparent 2px 7px);
+
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2343698f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

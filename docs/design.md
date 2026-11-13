@@ -4,7 +4,7 @@
 
 1. **Fácil:** cualquier operación se completa en ≤ 3 pasos: elegir herramienta → soltar archivos → pulsar la acción.
 2. **Rápida a la vista:** la UI responde al instante. Mientras Go procesa se muestra un spinner y la ventana no se congela.
-3. **Ligera:** sin animaciones pesadas, sin fuentes descargadas de la red y sin librerías de componentes. Se usa la fuente del sistema; la única excepción es la fuente de píxeles del tema Arcade, incluida en el binario.
+3. **Ligera:** sin animaciones pesadas, sin fuentes descargadas de la red y sin librerías de componentes. Se usa la fuente del sistema; las únicas excepciones son la fuente de píxeles del tema Arcade y la letra manuscrita del tema Papel, ambas incluidas en el binario.
 4. **Segura:** nunca sobrescribe un archivo. Siempre muestra dónde quedó el resultado.
 
 ## Navegación
@@ -31,10 +31,10 @@ Viven en `frontend/src/styles/tokens.css` como variables CSS. Los componentes so
 | Color | `--color-bg`, `--color-surface`, `--color-sunken`, `--color-raised`, `--color-page`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-border-strong`, `--color-primary`, `--color-danger`, `--color-success`, `--color-warning` (con sus variantes `-soft`, `-hover` y `--color-on-*`), `--color-brand` |
 | Categoría | `--cat-organize`, `--cat-optimize`, `--cat-convert`, `--cat-edit`, `--cat-security` (con variante `-soft`) |
 | Espaciado | `--space-1`…`--space-8` (escala de 4 px) |
-| Tipografía | `--font-sans` (fuente del sistema), `--font-pixel` (solo Arcade), `--text-xs`, `--text-sm`, `--text-base`, `--text-lg`, `--text-xl`, `--tracking-tight`, `--tracking-label` |
+| Tipografía | `--font-sans` (fuente del sistema), `--font-pixel` (solo Arcade), `--font-hand` (solo Papel), `--text-xs`, `--text-sm`, `--text-base`, `--text-lg`, `--text-xl`, `--tracking-tight`, `--tracking-label` |
 | Tamaños | `--size-control`, `--size-control-sm`, `--size-tile-sm`, `--size-tile-md`, `--size-tile-lg` |
-| Forma | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-full`, `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--ring` |
-| Capas de tema | `--color-canvas`, `--app-backdrop`, `--app-overlay`, `--surface-filter`, `--surface-sheen`, `--text-shadow`, `--actionbar-bg` |
+| Forma | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-full`, `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--ring`, `--sketch-line` (solo Papel) |
+| Capas de tema | `--color-canvas`, `--app-backdrop`, `--app-overlay`, `--surface-filter`, `--surface-sheen`, `--text-shadow`, `--actionbar-bg`, `--hatch` (solo Papel) |
 | Movimiento | `--duration-fast` (120 ms), `--duration-base` (200 ms), `--duration-spin` (800 ms), `--ease` |
 
 - **Modo claro/oscuro:** sigue `prefers-color-scheme` por defecto.
@@ -52,7 +52,7 @@ Los colores y las medidas de cada tema son tokens en `tokens.css`. Lo que los to
 | **Terminal** | Fósforo verde sobre negro, fuente monoespaciada del sistema, colores ANSI por categoría, líneas CRT, cursor parpadeante, tarjetas que se invierten al seleccionarlas | Sin fuentes añadidas: usa la monoespaciada que haya en el equipo |
 | **Arcade** | Menú 8-bit de noche: cielo de estrellas, marcos pixelados, sombras duras, movimiento por pasos, cursor `▶`, barra de ahorro segmentada | Press Start 2P solo en títulos y botones. Nombres de archivo, cifras y nombres de herramienta van en monoespaciada: en fuente de píxeles se leían mal (`15 %` parecía `18 %`) |
 | **Cristal** | Ventana translúcida que deja ver el escritorio, superficies con desenfoque y borde de luz, botón principal blanco | El lienzo es al 76 % de opacidad a propósito: es lo que mantiene el texto en AA sobre un fondo de escritorio blanco o gris medio. Si se baja, hay que volver a medir ese peor caso |
-| **Papel** | Tema claro de papel cálido para leer con poca fatiga: fondo crema (`#f3ead8`), texto marrón muy oscuro (`#2b2118`) y un único color primario terracota | Sin fuentes nuevas, sin animaciones y sin transparencias; las páginas de PDF siguen en blanco (`--color-page`) |
+| **Papel** | Boceto dibujado a mano con bolígrafo azul sobre una hoja casi blanca: cajas con esquinas irregulares y doble trazo duro, rellenos suaves sombreados a rayas, botón principal de tinta maciza y categorías en tres bolígrafos apagados (rojo, verde, azul) | Patrick Hand solo en títulos, nombres de herramienta y botones: nombres de archivo, cifras y texto de los inputs en `--font-sans` (lección del tema Arcade). Sin filtros SVG (`feTurbulence` y similares): el webview es WebKitGTK y debe verse igual y ser barato. Sombras duras, sin desenfoque ni transparencias. Las páginas de PDF siguen en blanco (`--color-page`) con borde de tinta |
 
 - **Ventana translúcida:** `main.go` crea la ventana con fondo transparente (`WindowIsTranslucent`). Los demás temas pintan un lienzo opaco encima, así que no se ven afectados.
 - **Desenfoque:** `backdrop-filter` solo desenfoca el contenido de la propia app. Desenfocar el escritorio depende del compositor.

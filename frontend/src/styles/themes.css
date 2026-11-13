@@ -347,3 +347,125 @@
   color: var(--color-text);
   background: var(--color-glass-solid);
 }
+
+/* ---------- Paper ---------- */
+
+@font-face {
+  font-family: 'Patrick Hand';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/PatrickHand-400.woff2') format('woff2');
+  /* Its small x-height reads a size smaller than the sans stack. */
+  size-adjust: 118%;
+}
+
+/* Handwritten display text only. File names, figures and whatever the
+   user types stay in the sans stack: in a display font they are hard
+   to read (the lesson the arcade theme taught). */
+:root[data-theme='paper'] .brand,
+:root[data-theme='paper'] .intro h1,
+:root[data-theme='paper'] .category h2,
+:root[data-theme='paper'] .card .name,
+:root[data-theme='paper'] .header h1,
+:root[data-theme='paper'] .result h2,
+:root[data-theme='paper'] .drop-title,
+:root[data-theme='paper'] .btn-primary,
+:root[data-theme='paper'] .btn-secondary,
+:root[data-theme='paper'] .btn-ghost,
+:root[data-theme='paper'] .link-btn {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+/* Uppercase labels defeat the handwriting: keep it sentence case. */
+:root[data-theme='paper'] .category h2 {
+  font-size: var(--text-sm);
+  text-transform: none;
+}
+
+/* Pen strokes: every box gets a thick ink border. The dropzone already
+   draws a thick dashed ink border via --color-border-strong, so it
+   needs no rule. */
+:root[data-theme='paper'] .panel,
+:root[data-theme='paper'] .card,
+:root[data-theme='paper'] .list,
+:root[data-theme='paper'] .file-card,
+:root[data-theme='paper'] .btn-secondary,
+:root[data-theme='paper'] .input,
+:root[data-theme='paper'] .field input:not([type='radio'], [type='range']),
+:root[data-theme='paper'] .field select,
+:root[data-theme='paper'] .error,
+:root[data-theme='paper'] .notice.danger,
+:root[data-theme='paper'] .load-error {
+  border-width: var(--sketch-line);
+}
+
+:root[data-theme='paper'] .panel,
+:root[data-theme='paper'] .card,
+:root[data-theme='paper'] .list,
+:root[data-theme='paper'] .file-card {
+  border-color: var(--color-border-strong);
+}
+
+/* The primary button is a solid ink fill; the border just keeps its
+   edge at full ink width while the disabled state fades it. */
+:root[data-theme='paper'] .btn-primary {
+  border: var(--sketch-line) solid var(--color-primary);
+}
+
+:root[data-theme='paper'] .btn-primary:disabled {
+  border-color: var(--color-border);
+}
+
+:root[data-theme='paper'] .header {
+  border-bottom: var(--sketch-line) solid var(--color-border-strong);
+}
+
+/* Soft fills become pencil hatching instead of color washes. */
+:root[data-theme='paper'] .tile {
+  background: var(--hatch);
+}
+
+:root[data-theme='paper'] .dropzone:hover,
+:root[data-theme='paper'] .dropzone.dragging {
+  background: var(--hatch);
+}
+
+:root[data-theme='paper'] .btn-secondary:hover:not(:disabled) {
+  background: var(--hatch);
+}
+
+:root[data-theme='paper'] .list li.over {
+  background: var(--hatch);
+}
+
+/* PDF pages stay white; an ink edge keeps them visible on the sheet. */
+:root[data-theme='paper'] .thumb img,
+:root[data-theme='paper'] .thumb .placeholder {
+  border: var(--sketch-line) solid var(--color-border-strong);
+}
+
+/* The checked segment of a radio row is re-inked, not tinted. */
+:root[data-theme='paper'] .field .radio-row label:has(input:checked) {
+  box-shadow:
+    0 0 0 var(--sketch-line) var(--color-border-strong),
+    var(--shadow-sm);
+}
+
+/* Hover tilts the sheet a hair; focus stays the global ink outline. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='paper'] .card:hover:not(:disabled) {
+    transform: rotate(-0.5deg);
+  }
+
+  :root[data-theme='paper'] .btn-primary:hover:not(:disabled),
+  :root[data-theme='paper'] .btn-secondary:hover:not(:disabled) {
+    transform: rotate(-0.75deg);
+  }
+
+  :root[data-theme='paper'] .card:active:not(:disabled) {
+    transform: none;
+  }
+}

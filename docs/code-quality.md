@@ -7,7 +7,7 @@
 - **Sin red:** ningún paquete puede abrir conexiones de red. Una dependencia nueva que lo haga se rechaza.
 - **Dependencias mínimas:** cada dependencia nueva se justifica en el PR. Se prefiere la stdlib.
 - **Licencias compatibles con MIT:** se aceptan MIT, BSD y Apache 2.0, y SIL OFL 1.1 solo para fuentes. GPL y AGPL están prohibidas en el binario.
-- **Fuentes incluidas:** solo Press Start 2P (OFL 1.1, unos 12,5 KB), para el tema Arcade: ninguna fuente de píxeles viene instalada de serie. Su licencia se distribuye en `frontend/public/licenses/`.
+- **Fuentes incluidas:** dos, ambas OFL 1.1 y con su licencia en `frontend/public/licenses/`: Press Start 2P (unos 12,5 KB) para el tema Arcade —ninguna fuente de píxeles viene instalada de serie— y Patrick Hand (unos 24 KB) para el tema Papel.
 
 ## Go
 
