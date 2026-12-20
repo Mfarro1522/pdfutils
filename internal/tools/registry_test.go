@@ -54,8 +54,9 @@ func TestRegistryWithRealTools(t *testing.T) {
 
 		switch tool.ID() {
 		case "office":
-			if tool.Available() != ext.Detect(ext.LibreOffice) {
-				t.Fatal("office must follow soffice detection")
+			if tool.Available() != (ext.Detect(ext.LibreOffice) || ext.Detect(ext.WordCraft) ||
+				ext.Detect(ext.GridCraft) || ext.Detect(ext.DeckCraft)) {
+				t.Fatal("office must follow soffice or ArtCraft detection")
 			}
 		case "ocr":
 			if tool.Available() != ext.Detect(ext.Tesseract) {

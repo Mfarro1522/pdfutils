@@ -47,8 +47,8 @@ func TestToolsRegistryComplete(t *testing.T) {
 	}
 	for _, info := range got {
 		if info.ID == "office" {
-			if info.Available != ext.Detect(ext.LibreOffice) {
-				t.Fatal("office availability must follow soffice detection")
+			if info.Available != officeDetected() {
+				t.Fatal("office availability must follow soffice or ArtCraft detection")
 			}
 		}
 		if info.ID == "ocr" {
@@ -487,4 +487,14 @@ func TestReviewFileHandler(t *testing.T) {
 			t.Fatalf("POST status = %d, want 405", resp.StatusCode)
 		}
 	})
+}
+
+// officeDetected reports whether any Office → PDF converter is on PATH.
+func officeDetected() bool {
+	for _, bin := range []string{ext.LibreOffice, ext.WordCraft, ext.GridCraft, ext.DeckCraft} {
+		if ext.Detect(bin) {
+			return true
+		}
+	}
+	return false
 }

@@ -10,7 +10,7 @@ equipo.
   páginas, rotar, extraer páginas
 - **Optimizar:** comprimir (pdfcpu; Ghostscript opcional)
 - **Convertir:** PDF ↔ imágenes, PDF → Word y PowerPoint (sin dependencias),
-  Office → PDF (LibreOffice), OCR de imágenes y PDF escaneados (Tesseract)
+  Office → PDF (LibreOffice o ArtCraft), OCR de imágenes y PDF escaneados (Tesseract)
 - **Editar:** marca de agua, numerar páginas, metadatos
 - **Seguridad:** proteger y desbloquear con contraseña
 

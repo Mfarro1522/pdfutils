@@ -14,7 +14,7 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 | Frontend | Svelte 5 + TypeScript + Vite |
 | Render de páginas | [pdf.js](https://mozilla.github.io/pdf.js/) en el frontend (miniaturas, PDF→imagen, PDF→Office y OCR de PDF) |
 | Estilos | CSS con design tokens (variables CSS), modo claro/oscuro, sin frameworks CSS |
-| Dependencias externas | Opcionales (Ghostscript, LibreOffice para Office → PDF, Tesseract), detectadas al ejecutarse. PDF → Office no necesita ninguna |
+| Dependencias externas | Opcionales (Ghostscript, LibreOffice o las CLI de ArtCraft para Office → PDF, Tesseract), detectadas al ejecutarse. PDF → Office no necesita ninguna |
 | Ejecución | Síncrona en Go; la UI espera la promesa de Wails mostrando un spinner |
 | Salida | Junto al original con sufijo (`_unido`, `_comprimido`…); nunca sobrescribe |
 | Distribución | AppImage publicado en los releases de GitHub al empujar un tag `v*`; se instala y actualiza con Gear Lever. `scripts/install.sh` / `scripts/uninstall.sh` quedan para instalaciones manuales offline en `~/.local` |
@@ -49,7 +49,7 @@ Criterio de salida: las 6 herramientas funcionan, los tests pasan, se cumplen lo
 Marca de agua, numerar páginas, proteger/desbloquear con contraseña, extraer páginas, metadatos.
 
 ### Fase 3 — Herramientas con dependencias opcionales ✅
-- Office → PDF (LibreOffice)
+- Office → PDF (LibreOffice o las CLI de ArtCraft)
 - OCR (Tesseract)
 - Compresión avanzada (Ghostscript)
 

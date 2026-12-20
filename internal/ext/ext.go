@@ -1,5 +1,5 @@
 // Package ext detects and invokes the optional external binaries
-// (Ghostscript, LibreOffice, Tesseract, xdg-open). The core never
+// (Ghostscript, LibreOffice, the ArtCraft CLIs, Tesseract, xdg-open). The core never
 // depends on them: when a binary is missing its tools show up as
 // unavailable in the UI. Everything runs with explicit arguments,
 // never through a shell.
@@ -25,12 +25,18 @@ const (
 	LibreOffice = "soffice"
 	Tesseract   = "tesseract"
 	XDGOpen     = "xdg-open"
+
+	// ArtCraft (getartcraft.com) command-line converters, one per app.
+	WordCraft = "wordcraft-cli"
+	GridCraft = "gridcraft-cli"
+	DeckCraft = "deckcraft-cli"
 )
 
 // Per-invocation timeouts for optional external binaries.
 const (
 	GhostscriptTimeout = 10 * time.Minute
 	LibreOfficeTimeout = 5 * time.Minute
+	ArtCraftTimeout    = 5 * time.Minute
 	TesseractTimeout   = 5 * time.Minute
 )
 
