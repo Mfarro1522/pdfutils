@@ -17,7 +17,7 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 | Dependencias externas | Opcionales (Ghostscript, LibreOffice o las CLI de ArtCraft para Office → PDF, Tesseract), detectadas al ejecutarse. PDF → Office no necesita ninguna |
 | Ejecución | Síncrona en Go; la UI espera la promesa de Wails mostrando un spinner |
 | Salida | Junto al original con sufijo (`_unido`, `_comprimido`…); nunca sobrescribe |
-| Distribución | AppImage publicado en los releases de GitHub al empujar un tag `v*`; se instala y actualiza con Gear Lever. `scripts/install.sh` / `scripts/uninstall.sh` quedan para instalaciones manuales offline en `~/.local` |
+| Distribución | AppImage publicado en los releases de GitHub al hacer merge del PR de release que mantiene release-please; se instala y actualiza con Gear Lever. `scripts/install.sh` / `scripts/uninstall.sh` quedan para instalaciones manuales offline en `~/.local` |
 | Idioma | Docs en español, código en inglés, UI con i18n es/en |
 | Licencia | MIT; repo público (los releases deben verse sin autenticación para que Gear Lever actualice) |
 

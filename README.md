@@ -48,8 +48,13 @@ e intégralo con [Gear Lever](https://github.com/mijorus/gearlever). El AppImage
 incrustada la información de actualización (`gh-releases-zsync`), así que Gear Lever
 detecta solo las versiones nuevas. Necesita `webkit2gtk-4.1` en el sistema.
 
-Para publicar una versión: `git tag vX.Y.Z && git push origin vX.Y.Z`. El workflow
-`release.yml` pasa el CI completo, construye el AppImage y su `.zsync` y crea el release.
+Las versiones salen con [release-please](https://github.com/googleapis/release-please-action).
+Cada push a `main` actualiza un PR de release con la siguiente versión, calculada a
+partir de los commits convencionales (`fix:` sube el parche y `feat:` la versión menor),
+y con su `CHANGELOG.md`. Para publicar, se hace merge de ese PR: el workflow
+`release.yml` crea el tag, pasa el CI completo, construye el AppImage y su `.zsync` y
+publica el release. La configuración está en `release-please-config.json` y
+`.release-please-manifest.json`.
 
 ## Documentación
 

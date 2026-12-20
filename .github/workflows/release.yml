@@ -1,28 +1,51 @@
 name: Release
 
-# Pushing a v* tag runs the full CI, builds the AppImage with embedded
-# GitHub Releases update information and publishes it, with its .zsync,
-# as a GitHub release. Gear Lever reads that update information to find
-# new versions.
+# Every push to main runs release-please. It keeps a release pull request
+# open with the next version, computed from the conventional commits, and
+# its CHANGELOG.md. Merging that pull request tags the version and creates
+# a draft GitHub release; this workflow then runs the full CI, builds the
+# AppImage with embedded GitHub Releases update information, attaches it
+# with its .zsync and publishes the release. Gear Lever reads that update
+# information to find new versions. The release stays a draft until the
+# AppImage is attached, so "latest" never points at a release without it.
+#
+# It all runs in one workflow because tags and releases created with
+# GITHUB_TOKEN do not trigger other workflows. Configuration lives in
+# release-please-config.json and .release-please-manifest.json.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v5
+
   ci:
+    needs: [release-please]
+    if: needs.release-please.outputs.created == 'true'
     uses: ./.github/workflows/ci.yml
 
   appimage:
-    needs: [ci]
+    needs: [release-please, ci]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.release-please.outputs.tag }}
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
@@ -45,12 +68,16 @@ jobs:
       - name: Check binary size budget
         run: scripts/check-size.sh
       - name: Build AppImage
-        run: VERSION="${GITHUB_REF_NAME#v}" scripts/build-appimage.sh
-      - name: Publish GitHub release
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: VERSION="${TAG#v}" scripts/build-appimage.sh
+      - name: Attach the AppImage and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release upload "$TAG" \
             build/bin/pdfutils-x86_64.AppImage \
             build/bin/pdfutils-x86_64.AppImage.zsync \
-            --verify-tag --generate-notes --title "pdfutils $GITHUB_REF_NAME"
+            --clobber
+          gh release edit "$TAG" --draft=false --latest
