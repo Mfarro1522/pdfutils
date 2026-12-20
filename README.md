@@ -41,6 +41,16 @@ scripts/perf/measure.sh             # presupuestos de rendimiento
 
 El tag `webkit2_41` selecciona WebKitGTK 4.1 (Wails busca 4.0 por defecto).
 
+## Instalación y actualizaciones
+
+Descarga `pdfutils-x86_64.AppImage` del [último release](https://github.com/Mfarro1522/pdfutils/releases/latest)
+e intégralo con [Gear Lever](https://github.com/mijorus/gearlever). El AppImage lleva
+incrustada la información de actualización (`gh-releases-zsync`), así que Gear Lever
+detecta solo las versiones nuevas. Necesita `webkit2gtk-4.1` en el sistema.
+
+Para publicar una versión: `git tag vX.Y.Z && git push origin vX.Y.Z`. El workflow
+`release.yml` pasa el CI completo, construye el AppImage y su `.zsync` y crea el release.
+
 ## Documentación
 
 - [`PLAN.md`](PLAN.md) — objetivo, decisiones y fases

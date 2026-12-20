@@ -1,0 +1,56 @@
+name: Release
+
+# Pushing a v* tag runs the full CI, builds the AppImage with embedded
+# GitHub Releases update information and publishes it, with its .zsync,
+# as a GitHub release. Gear Lever reads that update information to find
+# new versions.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  appimage:
+    needs: [ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install webview dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Install UPX
+        run: |
+          curl -sL --max-time 120 -o /tmp/upx.tar.xz https://github.com/upx/upx/releases/download/v5.0.2/upx-5.0.2-amd64_linux.tar.xz
+          tar -xJf /tmp/upx.tar.xz -C /tmp
+          sudo cp /tmp/upx-5.0.2-amd64_linux/upx /usr/local/bin/
+      - name: Build release binary
+        run: scripts/build-release.sh
+      - name: Check binary size budget
+        run: scripts/check-size.sh
+      - name: Build AppImage
+        run: VERSION="${GITHUB_REF_NAME#v}" scripts/build-appimage.sh
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            build/bin/pdfutils-x86_64.AppImage \
+            build/bin/pdfutils-x86_64.AppImage.zsync \
+            --verify-tag --generate-notes --title "pdfutils $GITHUB_REF_NAME"

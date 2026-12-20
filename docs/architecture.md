@@ -125,5 +125,5 @@ El frontend detecta las páginas sin texto y envía a `OCRPage` solo esas, rende
 | Ejecución síncrona y cancelable | Jobs async con progreso | Simplicidad; las operaciones largas que nacen en el frontend avanzan página a página. Cada operación lleva un contexto que `app.Cancel()` corta, y cada binario externo tiene su tiempo límite |
 | Conversor PDF → Office propio | LibreOffice, UniOffice (licencia comercial), pdf2docx (Python) | Sin dependencias nuevas ni binarios, offline y con el control del resultado |
 | OCR de PDF con render de pdf.js | Rasterizado en Go, Ghostscript | pdf.js ya está en la app; no añade dependencias |
-| AppImage | Flatpak, AUR, .deb | Un archivo, cualquier distro |
+| AppImage en releases de GitHub, con update info `gh-releases-zsync` y su `.zsync` | Flatpak, AUR, .deb | Un archivo, cualquier distro. Gear Lever lee la update info incrustada y compara el SHA-1 del `.zsync`; la app no hace llamadas de red, quien consulta GitHub es el gestor de AppImages |
 | Instalador manual (`scripts/install.sh`) | Paquete del sistema, instalación con sudo | Offline, sin root, desinstalable; la versión sale de `git describe` |
