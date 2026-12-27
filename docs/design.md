@@ -54,8 +54,8 @@ Los colores y las medidas de cada tema son tokens en `tokens.css`. Lo que los to
 | **Cristal** | Ventana translúcida que deja ver el escritorio, superficies con desenfoque y borde de luz, botón principal blanco | El lienzo es al 76 % de opacidad a propósito: es lo que mantiene el texto en AA sobre un fondo de escritorio blanco o gris medio. Si se baja, hay que volver a medir ese peor caso |
 | **Papel** | Boceto dibujado a mano con bolígrafo azul sobre una hoja casi blanca: cajas con esquinas irregulares y doble trazo duro, rellenos suaves sombreados a rayas, botón principal de tinta maciza y categorías en tres bolígrafos apagados (rojo, verde, azul) | Patrick Hand solo en títulos, nombres de herramienta y botones: nombres de archivo, cifras y texto de los inputs en `--font-sans` (lección del tema Arcade). Sin filtros SVG (`feTurbulence` y similares): el webview es WebKitGTK y debe verse igual y ser barato. Sombras duras, sin desenfoque ni transparencias. Las páginas de PDF siguen en blanco (`--color-page`) con borde de tinta |
 
-- **Ventana translúcida:** `main.go` crea la ventana con fondo transparente (`WindowIsTranslucent`). Los demás temas pintan un lienzo opaco encima, así que no se ven afectados.
-- **Desenfoque:** `backdrop-filter` solo desenfoca el contenido de la propia app. Desenfocar el escritorio depende del compositor.
+- **Ventana translúcida:** `main.go` crea la ventana con fondo transparente (`WindowIsTranslucent`; en Windows, además, `WebviewIsTransparent` y el material acrílico). Los demás temas pintan un lienzo opaco encima, así que no se ven afectados.
+- **Desenfoque:** `backdrop-filter` solo desenfoca el contenido de la propia app. Desenfocar el escritorio depende del compositor; en Windows 11 lo hace el acrílico.
 - **Material:** solo las superficies de primer nivel llevan desenfoque. Apilar capas translúcidas destruye la legibilidad, así que lo que va dentro usa tintes planos.
 - **Preferencias del sistema:** `prefers-reduced-transparency` y `prefers-contrast: more` vuelven sólido el tema Cristal. Las animaciones de los temas solo existen con `prefers-reduced-motion: no-preference`.
 

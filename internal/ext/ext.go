@@ -1,36 +1,42 @@
 // Package ext detects and invokes the optional external binaries
-// (Ghostscript, LibreOffice, the ArtCraft CLIs, Tesseract, xdg-open). The core never
+// (Ghostscript, LibreOffice, the ArtCraft CLIs, Tesseract). The core never
 // depends on them: when a binary is missing its tools show up as
 // unavailable in the UI. Everything runs with explicit arguments,
 // never through a shell.
+//
+// What differs between systems lives in ext_unix.go and ext_windows.go:
+// lookup (where a binary is), runTree (run it and kill its whole process
+// tree on cancel) and openPath.
 package ext
 
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
-	"syscall"
 	"time"
 
 	"pdfutils/internal/apperr"
 )
 
-// Binary names of the optional external tools.
+// Names of the optional external tools. lookup maps them to the actual
+// executable, which on Windows can be called differently.
 const (
 	Ghostscript = "gs"
 	LibreOffice = "soffice"
 	Tesseract   = "tesseract"
-	XDGOpen     = "xdg-open"
 
 	// ArtCraft (getartcraft.com) command-line converters, one per app.
 	WordCraft = "wordcraft-cli"
 	GridCraft = "gridcraft-cli"
 	DeckCraft = "deckcraft-cli"
 )
+
+// killWait bounds how long Invoke waits for the output pipes of a
+// cancelled process to close.
+const killWait = 500 * time.Millisecond
 
 // Per-invocation timeouts for optional external binaries.
 const (
@@ -40,16 +46,16 @@ const (
 	TesseractTimeout   = 5 * time.Minute
 )
 
-// Availability reports which optional binaries were found on PATH.
+// Availability reports which optional binaries are installed.
 type Availability struct {
 	Ghostscript bool `json:"ghostscript"`
 	LibreOffice bool `json:"libreOffice"`
 	Tesseract   bool `json:"tesseract"`
 }
 
-// Detect reports whether bin is reachable on PATH.
+// Detect reports whether bin is installed.
 func Detect(bin string) bool {
-	_, err := exec.LookPath(bin)
+	_, err := lookup(bin)
 	return err == nil
 }
 
@@ -64,10 +70,11 @@ func DetectAll() Availability {
 
 // Invoke runs bin with explicit arguments under ctx and returns its
 // combined output. On cancellation or deadline expiration, the entire
-// child process group is killed and the error carries apperr.Cancelled
+// child process tree is killed and the error carries apperr.Cancelled
 // or apperr.Timeout.
 func Invoke(ctx context.Context, bin string, args ...string) (string, error) {
-	if !Detect(bin) {
+	path, err := lookup(bin)
+	if err != nil {
 		return "", apperr.Wrap(apperr.DependencyMissing, fmt.Errorf("ext: %s not found", bin))
 	}
 	if err := ctx.Err(); err != nil {
@@ -75,24 +82,12 @@ func Invoke(ctx context.Context, bin string, args ...string) (string, error) {
 	}
 
 	var out bytes.Buffer
-	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Stdout = &out
 	cmd.Stderr = &out
-	// Put the child in its own process group so cancelling kills any
-	// helper processes it spawned (e.g. soffice.bin or shell wrappers).
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		if cmd.Process == nil {
-			return nil
-		}
-		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-			return err
-		}
-		return os.ErrProcessDone
-	}
-	cmd.WaitDelay = 500 * time.Millisecond
+	cmd.WaitDelay = killWait
 
-	if err := cmd.Run(); err != nil {
+	if err := runTree(cmd); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return out.String(), apperr.FromContext(fmt.Errorf("ext: %s: %w", bin, ctxErr))
 		}
@@ -127,16 +122,11 @@ func TesseractLangs() ([]string, error) {
 	return langs, nil
 }
 
-// OpenPath opens a file or directory with the desktop handler. It does
-// not wait for the viewer to close.
+// OpenPath opens a file or directory with the desktop's default
+// application. It does not wait for the viewer to close.
 func OpenPath(path string) error {
-	if !Detect(XDGOpen) {
-		return apperr.Wrap(apperr.DependencyMissing, fmt.Errorf("ext: %s not found", XDGOpen))
+	if _, err := os.Stat(path); err != nil {
+		return fmt.Errorf("ext: open: %w", err)
 	}
-	cmd := exec.Command(XDGOpen, path)
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("ext: open %s: %w", path, err)
-	}
-	go func() { _ = cmd.Wait() }()
-	return nil
+	return openPath(path)
 }

@@ -384,8 +384,8 @@ func FileHandler() http.Handler {
 	})
 }
 
-// openFailure keeps the code OpenPath already set (a missing xdg-open is
-// a missing dependency) and marks anything else as an external failure.
+// openFailure keeps the code OpenPath already set (no application to open
+// the file is a missing dependency) and marks anything else as an external failure.
 func openFailure(err error) error {
 	if apperr.CodeOf(err) != apperr.Unknown {
 		return err

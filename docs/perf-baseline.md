@@ -15,6 +15,18 @@ El binario sin UPX pesa ~18 MB (pdfcpu es la mayor parte); el script de
 release lo comprime con `upx --best`. Sin UPX el chequeo de tamaño falla
 con un aviso claro.
 
+## Windows
+
+Medido a mano en Windows 11 con WebView2 (`measure.sh` es solo para Linux):
+
+| Métrica | Valor |
+|---|---|
+| Instalador | 9,3 MB (el CI falla si pasa de 15 MB) |
+| Ejecutable instalado, sin UPX | 19,8 MB |
+| Arranque (lado Go, hasta `OnStartup`) | ~220 ms; ~750 ms la primera vez |
+
+La RAM en reposo no se ha medido en Windows.
+
 ## Notas de medición
 
 - **Arranque:** el script lee el log `startup ready` que emite `main.go`.

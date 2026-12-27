@@ -43,11 +43,13 @@ pdfutils/
 │   │                       # images, watermark, pagenumbers, protect,
 │   │                       # unlock, metadata, office, pdfoffice, ocr)
 │   ├── pdf/                # wrapper de pdfcpu
-│   ├── ext/                # ghostscript, libreoffice, artcraft, tesseract, xdg-open
+│   ├── ext/                # ghostscript, libreoffice, artcraft, tesseract; lo propio
+│   │                       # de cada sistema, en ext_unix.go y ext_windows.go
+│   ├── fakebin/            # dobles de esos binarios para los tests
 │   ├── fsout/              # rutas de salida (reservación atómica)
 │   ├── spool/              # trabajos página a página en carpetas temporales
 │   └── testpdf/            # generador de PDFs de prueba
-├── scripts/                # gen-testdata, build-release, build-appimage…
+├── scripts/                # gen-testdata, build-release, build-appimage, build-windows…
 ├── testdata/               # PDFs de muestra para tests
 ├── frontend/
 │   └── src/
@@ -105,16 +107,18 @@ El frontend detecta las páginas sin texto y envía a `OCRPage` solo esas, rende
 
 ## Dependencias externas opcionales
 
-| Binario | Herramientas | Detección |
+| Binario | Herramientas | Carpeta en Windows |
 |---|---|---|
-| `gs` (Ghostscript) | Compresión avanzada | `exec.LookPath` en cada consulta |
-| `soffice` (LibreOffice) | Office → PDF | `exec.LookPath` en cada consulta |
-| `wordcraft-cli`, `gridcraft-cli`, `deckcraft-cli` ([ArtCraft](https://getartcraft.com), MIT o Apache 2.0) | Office → PDF | `exec.LookPath` en cada consulta |
-| `tesseract` | OCR (imágenes y PDF escaneados). Cada idioma es un paquete del sistema, como `tesseract-data-spa` en Arch | `exec.LookPath` en cada consulta |
+| `gs` (Ghostscript; `gswin64c` en Windows) | Compresión avanzada | `gs\gs<versión>\bin` |
+| `soffice` (LibreOffice) | Office → PDF | `LibreOffice\program` |
+| `wordcraft-cli`, `gridcraft-cli`, `deckcraft-cli` ([ArtCraft](https://getartcraft.com), MIT o Apache 2.0) | Office → PDF | `ArtCraft\<app>` |
+| `tesseract` | OCR (imágenes y PDF escaneados). Cada idioma es un paquete del sistema, como `tesseract-data-spa` en Arch; en Windows se elige en su instalador | `Tesseract-OCR` |
+
+- **Detección**, en cada consulta: `exec.LookPath` y, en Windows, también las carpetas de la tabla dentro de `%ProgramFiles%`, `%ProgramFiles(x86)%` y `%LOCALAPPDATA%\Programs`, porque esos instaladores no tocan el PATH. Los `.bat` y `.cmd` se ignoran: pasarían por `cmd.exe`, que es una shell.
 
 - **Office → PDF** elige el conversor por extensión: la CLI de ArtCraft que lee el formato si está instalada (`wordcraft-cli` para `.doc`, `.docx`, `.docm`, `.dotx`, `.odt`, `.rtf`; `gridcraft-cli` para `.xls`, `.xlsx`, `.xlsm`, `.ods`, `.csv`, `.tsv`; `deckcraft-cli` para `.pptx`, `.ppsx`, `.potx`, `.deckcraft`), y LibreOffice para el resto. La herramienta está disponible si hay cualquiera de los dos; un lote con un formato que nadie lee falla antes de convertir nada (`dependency_missing`).
 - Si falta un binario, su herramienta aparece desactivada con un texto que explica cómo instalarlo.
-- Se invocan siempre con `exec.CommandContext` desde `internal/ext.Invoke` con argumentos separados (nunca a través de una shell), en su propio grupo de procesos (`Setpgid`) y con timeout por herramienta (`GhostscriptTimeout`, `LibreOfficeTimeout`, `ArtCraftTimeout`, `TesseractTimeout`), matando todo el árbol ante cancelación o timeout.
+- Se invocan siempre con `exec.CommandContext` desde `internal/ext.Invoke` con argumentos separados (nunca a través de una shell), en su propio grupo de procesos (`Setpgid` en Linux, un job object en Windows) y con timeout por herramienta (`GhostscriptTimeout`, `LibreOfficeTimeout`, `ArtCraftTimeout`, `TesseractTimeout`), matando todo el árbol ante cancelación o timeout.
 
 ## Decisiones registradas
 
@@ -128,4 +132,8 @@ El frontend detecta las páginas sin texto y envía a `OCRPage` solo esas, rende
 | Conversor PDF → Office propio | LibreOffice, UniOffice (licencia comercial), pdf2docx (Python) | Sin dependencias nuevas ni binarios, offline y con el control del resultado |
 | OCR de PDF con render de pdf.js | Rasterizado en Go, Ghostscript | pdf.js ya está en la app; no añade dependencias |
 | AppImage en releases de GitHub, con update info `gh-releases-zsync` y su `.zsync` | Flatpak, AUR, .deb | Un archivo, cualquier distro. Gear Lever lee la update info incrustada y compara el SHA-1 del `.zsync`; la app no hace llamadas de red, quien consulta GitHub es el gestor de AppImages |
+| Instalador NSIS por usuario en Windows, generado por Wails | .exe portable, MSI (WiX) | Crea el acceso en el menú Inicio, se desinstala desde Configuración, no pide administrador e instala WebView2 si falta, algo que un portable no puede hacer sin que la app use la red. Un MSI solo aporta despliegue corporativo y exige otra herramienta |
+| Release de Windows sin UPX y con `-webview2 error` | UPX como en Linux; descarga de WebView2 desde la app | Los antivirus marcan los ejecutables comprimidos con UPX y el instalador ya comprime. La app nunca descarga nada: si falta WebView2, lo dice |
+| NSIS 3.13 fijado en el CI, con su SHA-256 | El NSIS de la imagen de GitHub | Windows Defender marca como `Bearfoos.A!ml` (falso positivo) el desinstalador que genera NSIS 3.11, y no el de 3.13. Los runners no lo detectan: al cambiar de versión hay que probar `scripts/smoke-installer.ps1` en un Windows con Defender activo |
+| `golang.org/x/sys` como dependencia directa (BSD) | `taskkill`, `cmd /c start` | Job objects y `ShellExecute` sin procesos auxiliares ni shell. Ya venía con Wails y pdfcpu |
 | Instalador manual (`scripts/install.sh`) | Paquete del sistema, instalación con sudo | Offline, sin root, desinstalable; la versión sale de `git describe` |

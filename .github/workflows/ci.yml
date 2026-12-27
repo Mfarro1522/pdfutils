@@ -43,6 +43,26 @@ jobs:
           echo "internal/ coverage: $PERCENT%"
           awk -v p="$PERCENT" 'BEGIN { if (p < 80) { print "FAIL: internal/ coverage " p "% < 80%"; exit 1 } }'
 
+  # Same tests on Windows; the coverage gate only runs on Linux.
+  go-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Prepare embedded assets placeholder
+        shell: bash
+        run: mkdir -p frontend/dist && echo placeholder > frontend/dist/index.html
+      # The Linux job never sees the *_windows.go files.
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+      - name: test (all packages)
+        run: go test ./...
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -86,3 +106,46 @@ jobs:
         run: scripts/build-release.sh
       - name: Check binary size budget
         run: scripts/check-size.sh
+
+  build-windows:
+    needs: [go-windows, frontend]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Pinned: Windows Defender flags the uninstallers that NSIS 3.11
+      # generates, and the runner image ships an older one or none.
+      - name: Install NSIS
+        shell: pwsh
+        env:
+          NSIS_VERSION: "3.13"
+          NSIS_SHA256: ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8
+        run: |
+          $zip = "$env:RUNNER_TEMP\nsis.zip"
+          curl.exe -sSfL --max-time 120 -o $zip "https://downloads.sourceforge.net/project/nsis/NSIS%203/$env:NSIS_VERSION/nsis-$env:NSIS_VERSION.zip"
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:NSIS_SHA256) { throw "NSIS checksum mismatch" }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\nsis-$env:NSIS_VERSION" >> $env:GITHUB_PATH
+      - name: Build the executable and its installer
+        shell: bash
+        run: scripts/build-windows.sh
+      - name: Check installer size budget
+        shell: bash
+        run: scripts/check-size.sh build/bin/pdfutils-windows-amd64-setup.exe
+      - name: Install and uninstall silently
+        shell: pwsh
+        run: scripts/smoke-installer.ps1
+      # release.yml publishes this very file.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfutils-windows
+          path: build/bin/pdfutils-windows-amd64-setup.exe
+          if-no-files-found: error

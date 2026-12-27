@@ -10,10 +10,28 @@ import (
 	"testing"
 
 	"pdfutils/internal/ext"
+	"pdfutils/internal/fakebin"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(fakebin.Main(m, fakebin.Handlers{
+		// Copies the input onto -sOutputFile, enough to exercise ext.
+		"gs": func(args []string) int {
+			var in, out string
+			for _, a := range args {
+				if o, ok := strings.CutPrefix(a, "-sOutputFile="); ok {
+					out = o
+				} else if !strings.HasPrefix(a, "-") {
+					in = a
+				}
+			}
+			return fakebin.CopyFile(in, out)
+		},
+	}))
+}
 
 func sample(t *testing.T) string {
 	t.Helper()
@@ -45,33 +63,9 @@ func TestRunWithPdfcpu(t *testing.T) {
 	}
 }
 
-// fakeGhostscript installs a gs stub that copies the input PDF onto
-// the requested output, enough to exercise the ext path.
-func fakeGhostscript(t *testing.T, fixture string) {
-	t.Helper()
-	dir := t.TempDir()
-	script := filepath.Join(dir, "gs")
-	body := `#!/bin/sh
-out=""
-in=""
-for a in "$@"; do
-  case "$a" in
-    -sOutputFile=*) out="${a#-sOutputFile=}" ;;
-    -*) ;;
-    *) in="$a" ;;
-  esac
-done
-cp "$in" "$out"
-`
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-}
-
 func TestRunWithGhostscript(t *testing.T) {
 	in := sample(t)
-	fakeGhostscript(t, in)
+	fakebin.Install(t, ext.Ghostscript, "gs")
 
 	res, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
@@ -104,7 +98,7 @@ func TestRunValidation(t *testing.T) {
 	}); err == nil {
 		t.Fatal("unknown engine must fail")
 	}
-	t.Setenv("PATH", t.TempDir())
+	fakebin.Isolate(t)
 	if _, err := New().Run(context.Background(), tools.Request{
 		Inputs:  []string{in},
 		Suffix:  "x",

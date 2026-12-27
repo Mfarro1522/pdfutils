@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"pdfutils/internal/fakebin"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
@@ -124,7 +125,7 @@ func TestSmokeMetadataGet(t *testing.T) {
 // whose external dependency is missing.
 func TestSmokeUnavailableTool(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("PATH", dir)
+	fakebin.Isolate(t)
 	a := mustNew(t)
 
 	in := pdfIn(t, dir, "img.png", 1)

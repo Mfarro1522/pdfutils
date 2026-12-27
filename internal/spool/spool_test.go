@@ -2,6 +2,7 @@ package spool
 
 import (
 	"os"
+	"runtime"
 	"testing"
 )
 
@@ -26,7 +27,9 @@ func TestBeginCreatesPrivateFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat: %v", err)
 	}
-	if perm := fi.Mode().Perm(); perm != 0o700 {
+	// Windows has no mode bits: there the folder inherits the ACL of the
+	// user's own temp folder.
+	if perm := fi.Mode().Perm(); perm != 0o700 && runtime.GOOS != "windows" {
 		t.Fatalf("perm = %o, want 700", perm)
 	}
 }

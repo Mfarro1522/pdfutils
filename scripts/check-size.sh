@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails if the release binary exceeds the size budget (15 MB).
+# Fails if the release binary, or the Windows installer, exceeds the size
+# budget (15 MB).
 # Usage: scripts/check-size.sh [path-to-binary]
 set -euo pipefail
 

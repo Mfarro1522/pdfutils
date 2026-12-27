@@ -15,6 +15,7 @@
 - Los errores se envuelven con contexto: `fmt.Errorf("merge: %w", err)`. Nada de `panic` fuera de `main`.
 - `pdfcpu` solo se importa en `internal/pdf`. Los binarios externos solo se invocan desde `internal/ext`.
 - Los binarios externos se llaman con `exec.Command(bin, args...)`, nunca con `sh -c`. Las rutas del usuario se tratan como no confiables.
+- El código debe compilar y pasar los tests en Linux y Windows. Lo que dependa del sistema va en archivos `_unix.go` / `_windows.go` pequeños; las rutas, siempre con `filepath`.
 - Funciones cortas y nombres claros. Comentarios solo donde el *porqué* no sea obvio.
 - Toda herramienta implementa `tools.Tool` y se registra en el `Registry`.
 
@@ -37,13 +38,17 @@
 
 - Los tests de Go verifican que la salida sea un PDF válido (`pdfcpu validate`) y que tenga el número de páginas esperado.
 - Todo bug corregido lleva un test que lo reproduce.
+- Los binarios externos se sustituyen con `internal/fakebin`, nunca con scripts de shell: así los mismos tests corren en Linux y Windows. `fakebin.Isolate` oculta los que haya instalados en el equipo.
 
 ## CI (obligatorio para mergear)
 
-1. `gofmt -l` vacío + `golangci-lint run`
-2. `go test ./... -cover` (≥ 80 % en `internal/`)
+1. `gofmt -l` vacío + `golangci-lint run` (en Linux y Windows)
+2. `go test ./...` en Linux y Windows, con cobertura ≥ 80 % en `internal/` (medida en Linux)
 3. `npm run check && npm run lint && npm test` en `frontend/`
-4. Build de Wails y comprobación del tamaño del binario (< 15 MB)
+4. Build de Wails y comprobación del tamaño (< 15 MB): el binario en Linux y el instalador en Windows
+5. Instalación y desinstalación silenciosas en Windows (`scripts/smoke-installer.ps1`)
+
+Los finales de línea son LF en todos los sistemas; lo fija `.gitattributes`.
 
 ## Presupuestos de rendimiento
 
@@ -52,7 +57,7 @@ Una regresión que los rompa bloquea el merge.
 | Métrica | Meta |
 |---|---|
 | Arranque en frío | < 1 s |
-| Tamaño del binario | < 15 MB |
+| Tamaño del binario (en Windows, del instalador) | < 15 MB |
 | RAM en reposo (PSS del árbol de procesos) | < 350 MB |
 | Unir 10 PDFs de 10 páginas | < 2 s |
 

@@ -5,9 +5,10 @@ name: Release
 # its CHANGELOG.md. Merging that pull request tags the version and creates
 # a draft GitHub release; this workflow then runs the full CI, builds the
 # AppImage with embedded GitHub Releases update information, attaches it
-# with its .zsync and publishes the release. Gear Lever reads that update
-# information to find new versions. The release stays a draft until the
-# AppImage is attached, so "latest" never points at a release without it.
+# with its .zsync and the Windows installer that CI built and tested, and
+# publishes the release. Gear Lever reads that update information to find
+# new versions. The release stays a draft until every file is attached, so
+# "latest" never points at an incomplete release.
 #
 # It all runs in one workflow because tags and releases created with
 # GITHUB_TOKEN do not trigger other workflows. Configuration lives in
@@ -37,7 +38,7 @@ jobs:
     if: needs.release-please.outputs.created == 'true'
     uses: ./.github/workflows/ci.yml
 
-  appimage:
+  publish:
     needs: [release-please, ci]
     runs-on: ubuntu-latest
     permissions:
@@ -71,7 +72,12 @@ jobs:
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
         run: VERSION="${TAG#v}" scripts/build-appimage.sh
-      - name: Attach the AppImage and publish the release
+      - name: Download the Windows installer built by CI
+        uses: actions/download-artifact@v4
+        with:
+          name: pdfutils-windows
+          path: build/bin
+      - name: Attach the files and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag }}
@@ -79,5 +85,6 @@ jobs:
           gh release upload "$TAG" \
             build/bin/pdfutils-x86_64.AppImage \
             build/bin/pdfutils-x86_64.AppImage.zsync \
+            build/bin/pdfutils-windows-amd64-setup.exe \
             --clobber
           gh release edit "$TAG" --draft=false --latest

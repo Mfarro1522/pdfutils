@@ -2,6 +2,9 @@ build/bin
 build/AppDir
 build/tools
 build/assets
+# Written by `wails build -nsis`.
+build/windows/installer/tmp
+build/windows/installer/wails_tools.nsh
 node_modules
 frontend/dist
 frontend/coverage
