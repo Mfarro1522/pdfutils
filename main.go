@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
 	"pdfutils/app"
 )
@@ -40,6 +41,11 @@ func main() {
 		// other theme paints an opaque canvas over it.
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
 		Linux:            &linux.Options{WindowIsTranslucent: true},
+		Windows: &windows.Options{
+			WebviewIsTransparent: true,
+			WindowIsTranslucent:  true,
+			BackdropType:         windows.Acrylic,
+		},
 		OnStartup: func(ctx context.Context) {
 			a.Startup(ctx)
 			slog.Info("startup ready", "elapsed", time.Since(startedAt).String())

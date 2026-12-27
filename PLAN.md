@@ -8,7 +8,7 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 
 | Aspecto | Decisión |
 |---|---|
-| Plataforma | Linux. Windows descartado por ahora (el stack lo permitiría); macOS descartado |
+| Plataforma | Linux y Windows 10/11 (x64); macOS descartado |
 | Shell de escritorio | [Wails v2](https://wails.io) (Go + webview del sistema) |
 | Motor PDF | [pdfcpu](https://github.com/pdfcpu/pdfcpu) (Go puro, Apache 2.0) |
 | Frontend | Svelte 5 + TypeScript + Vite |
@@ -17,7 +17,7 @@ Construir un clon de iLovePDF como **app de escritorio rápida, ligera y fácil 
 | Dependencias externas | Opcionales (Ghostscript, LibreOffice o las CLI de ArtCraft para Office → PDF, Tesseract), detectadas al ejecutarse. PDF → Office no necesita ninguna |
 | Ejecución | Síncrona en Go; la UI espera la promesa de Wails mostrando un spinner |
 | Salida | Junto al original con sufijo (`_unido`, `_comprimido`…); nunca sobrescribe |
-| Distribución | AppImage publicado en los releases de GitHub al hacer merge del PR de release que mantiene release-please; se instala y actualiza con Gear Lever. `scripts/install.sh` / `scripts/uninstall.sh` quedan para instalaciones manuales offline en `~/.local` |
+| Distribución | AppImage e instalador de Windows publicados en los releases de GitHub al hacer merge del PR de release que mantiene release-please. El AppImage se instala y actualiza con Gear Lever; el instalador (NSIS, por usuario y sin administrador) se actualiza ejecutando el nuevo. `scripts/install.sh` / `scripts/uninstall.sh` quedan para instalaciones manuales offline en `~/.local` |
 | Idioma | Docs en español, código en inglés, UI con i18n es/en |
 | Licencia | MIT; repo público (los releases deben verse sin autenticación para que Gear Lever actualice) |
 
@@ -74,7 +74,7 @@ si falta el binario.
 | Firma | Descartada | No se usa; si hiciera falta, la web de Adobe |
 | Editor de PDF | Descartado | Los PDF propios salen de un archivo editable |
 | macOS | Descartado | No se usa ni se planea usar |
-| Windows | Descartado por ahora | Apenas se usa; el stack permitiría retomarlo |
+| Windows | Soportado, solo x64 | Se retomó para poder trabajar y usar la app en los dos sistemas; el stack ya lo permitía |
 | HTML → PDF y otros formatos | No se hacen | El navegador ya imprime a PDF |
 | Licencia y repo | MIT, repo público | Las decisiones siguen los gustos del autor |
 

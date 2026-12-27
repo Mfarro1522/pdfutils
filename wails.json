@@ -6,6 +6,13 @@
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
+  "info": {
+    "companyName": "Mfarro1522",
+    "productName": "pdfutils",
+    "productVersion": "0.2.0",
+    "copyright": "MIT License",
+    "comments": "Offline PDF toolbox"
+  },
   "author": {
     "name": "Mfarro1522",
     "email": "mauriciofarroizquierdo@gmail.com"

@@ -4,70 +4,59 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"pdfutils/internal/apperr"
 	"pdfutils/internal/ext"
+	"pdfutils/internal/fakebin"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
 )
 
-// fakeSoffice installs a soffice stub that converts every absolute
-// input path to <outdir>/<base>.pdf using a fixture PDF.
+func TestMain(m *testing.M) {
+	os.Exit(fakebin.Main(m, fakebin.Handlers{
+		// "soffice … --outdir <dir> <in>" writes <dir>/<base>.pdf.
+		"soffice": func(args []string) int {
+			i := slices.Index(args, "--outdir")
+			if i < 0 || i+2 >= len(args) {
+				return 2
+			}
+			in := args[i+2]
+			if _, err := os.Stat(in); err != nil {
+				return 2
+			}
+			base := strings.TrimSuffix(filepath.Base(in), filepath.Ext(in))
+			return fakebin.CopyFile(os.Getenv("FIXTURE"), filepath.Join(args[i+1], base+".pdf"))
+		},
+		// "<app>-cli convert <in> <out>" writes <out>.
+		"artcraft": func(args []string) int {
+			if len(args) != 3 || args[0] != "convert" {
+				return 2
+			}
+			if _, err := os.Stat(args[1]); err != nil {
+				return 2
+			}
+			return fakebin.CopyFile(os.Getenv("FIXTURE"), args[2])
+		},
+		"fail":    func([]string) int { return 1 },
+		"nothing": func([]string) int { return 0 },
+	}))
+}
+
 func fakeSoffice(t *testing.T, fixture string) {
 	t.Helper()
-	dir := t.TempDir()
-	script := filepath.Join(dir, "soffice")
-	body := `#!/bin/sh
-outdir=""
-for a in "$@"; do
-  if [ "$prev" = "--outdir" ]; then outdir="$a"; fi
-  case "$a" in
-    /*) if [ -f "$a" ]; then
-          base=$(basename "$a"); base=${base%%.*}
-          cp "$FIXTURE" "$outdir/$base.pdf"
-        fi ;;
-  esac
-  prev="$a"
-done
-`
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	// Keep the system PATH so coreutils stay reachable; the stub wins
-	// by being first.
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fakebin.Install(t, ext.LibreOffice, "soffice")
 	t.Setenv("FIXTURE", fixture)
 }
 
-// fakeArtCraft installs a stub for an ArtCraft CLI that handles
-// "convert <in> <out>" by copying the fixture to <out>. It shares PATH
-// with any other stub already installed.
 func fakeArtCraft(t *testing.T, bin, fixture string) {
 	t.Helper()
-	dir := t.TempDir()
-	body := `#!/bin/sh
-[ "$1" = convert ] && [ -f "$2" ] || exit 2
-cp "$FIXTURE" "$3"
-`
-	if err := os.WriteFile(filepath.Join(dir, bin), []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fakebin.Install(t, bin, "artcraft")
 	t.Setenv("FIXTURE", fixture)
-}
-
-// failingBin installs a stub named bin that always fails.
-func failingBin(t *testing.T, bin string) {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, bin), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 func fixturePDF(t *testing.T) string {
@@ -77,23 +66,6 @@ func fixturePDF(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return p
-}
-
-// isolatePath leaves only the system tools on PATH, so no real
-// LibreOffice or ArtCraft install leaks into a test.
-func isolatePath(t *testing.T) {
-	t.Helper()
-	dir := t.TempDir()
-	for _, tool := range []string{"sh", "cp", "basename"} {
-		p, err := exec.LookPath(tool)
-		if err != nil {
-			t.Skipf("%s not found", tool)
-		}
-		if err := os.Symlink(p, filepath.Join(dir, tool)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("PATH", dir)
 }
 
 func docFile(t *testing.T, name string) string {
@@ -106,7 +78,7 @@ func docFile(t *testing.T, name string) string {
 }
 
 func TestUnavailableWithoutConverters(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	fakebin.Isolate(t)
 	tool := New()
 	if tool.Available() {
 		t.Fatal("must be unavailable without soffice or ArtCraft")
@@ -119,7 +91,7 @@ func TestUnavailableWithoutConverters(t *testing.T) {
 func TestAvailableWithOnlyArtCraft(t *testing.T) {
 	for _, bin := range []string{ext.WordCraft, ext.GridCraft, ext.DeckCraft} {
 		t.Run(bin, func(t *testing.T) {
-			isolatePath(t)
+			fakebin.Isolate(t)
 			fakeArtCraft(t, bin, "unused")
 			if !New().Available() {
 				t.Fatalf("must be available with %s", bin)
@@ -129,7 +101,7 @@ func TestAvailableWithOnlyArtCraft(t *testing.T) {
 }
 
 func TestRunConvertsWithArtCraft(t *testing.T) {
-	isolatePath(t)
+	fakebin.Isolate(t)
 	fixture := fixturePDF(t)
 	fakeArtCraft(t, ext.WordCraft, fixture)
 	fakeArtCraft(t, ext.GridCraft, fixture)
@@ -155,8 +127,8 @@ func TestRunConvertsWithArtCraft(t *testing.T) {
 }
 
 func TestRunPrefersArtCraftOverLibreOffice(t *testing.T) {
-	isolatePath(t)
-	failingBin(t, ext.LibreOffice)
+	fakebin.Isolate(t)
+	fakebin.Install(t, ext.LibreOffice, "fail")
 	fakeArtCraft(t, ext.WordCraft, fixturePDF(t))
 
 	in := []string{docFile(t, "carta.odt")}
@@ -166,11 +138,11 @@ func TestRunPrefersArtCraftOverLibreOffice(t *testing.T) {
 }
 
 func TestRunFallsBackToLibreOffice(t *testing.T) {
-	isolatePath(t)
+	fakebin.Isolate(t)
 	fixture := fixturePDF(t)
 	fakeSoffice(t, fixture)
 	// DeckCraft does not read .odp, and GridCraft is not installed.
-	failingBin(t, ext.DeckCraft)
+	fakebin.Install(t, ext.DeckCraft, "fail")
 
 	in := []string{docFile(t, "charla.odp"), docFile(t, "cuentas.xlsx")}
 	res, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "x"})
@@ -183,7 +155,7 @@ func TestRunFallsBackToLibreOffice(t *testing.T) {
 }
 
 func TestRunRejectsFormatWithoutConverter(t *testing.T) {
-	isolatePath(t)
+	fakebin.Isolate(t)
 	fakeArtCraft(t, ext.WordCraft, fixturePDF(t))
 
 	good := docFile(t, "carta.docx")
@@ -200,7 +172,7 @@ func TestRunRejectsFormatWithoutConverter(t *testing.T) {
 }
 
 func TestRunConvertsDocuments(t *testing.T) {
-	isolatePath(t)
+	fakebin.Isolate(t)
 	fakeSoffice(t, fixturePDF(t))
 
 	in := []string{docFile(t, "carta.docx"), docFile(t, "notas.odt")}
@@ -220,12 +192,8 @@ func TestRunConvertsDocuments(t *testing.T) {
 }
 
 func TestRunFailsWhenNothingProduced(t *testing.T) {
-	// A soffice stub that converts nothing.
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "soffice"), []byte("#!/bin/sh\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir)
+	fakebin.Isolate(t)
+	fakebin.Install(t, ext.LibreOffice, "nothing")
 
 	in := []string{docFile(t, "carta.docx")}
 	if _, err := New().Run(context.Background(), tools.Request{Inputs: in, Suffix: "x"}); err == nil {

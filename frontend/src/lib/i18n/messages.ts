@@ -241,7 +241,7 @@ const es = {
         'Acepta un PDF escaneado o imágenes (PNG, JPG, TIFF). Las páginas de un PDF que ya tienen texto no se tocan.',
       alreadyHasText: 'Este PDF ya tiene texto en todas sus páginas: no necesita OCR.',
       installLanguage:
-        '¿Falta tu idioma? Instala su paquete: tesseract-data-spa en Arch, tesseract-ocr-spa en Debian o Ubuntu.',
+        '¿Falta tu idioma? Instala su paquete: tesseract-data-spa en Arch, tesseract-ocr-spa en Debian o Ubuntu. En Windows, márcalo en el instalador de Tesseract.',
     },
   },
 };
@@ -497,7 +497,7 @@ const en: Messages = {
         'Accepts a scanned PDF or images (PNG, JPG, TIFF). PDF pages that already have text stay untouched.',
       alreadyHasText: 'This PDF already has text on every page: it does not need OCR.',
       installLanguage:
-        'Missing your language? Install its pack: tesseract-data-eng on Arch, tesseract-ocr-eng on Debian or Ubuntu.',
+        'Missing your language? Install its pack: tesseract-data-eng on Arch, tesseract-ocr-eng on Debian or Ubuntu. On Windows, tick it in the Tesseract installer.',
     },
   },
 };

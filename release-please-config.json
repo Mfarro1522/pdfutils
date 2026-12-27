@@ -8,6 +8,9 @@
       "bump-minor-pre-major": true,
       "draft": true,
       "force-tag-creation": true,
+      "extra-files": [
+        { "type": "json", "path": "wails.json", "jsonpath": "$.info.productVersion" }
+      ],
       "changelog-sections": [
         { "type": "feat", "section": "Novedades" },
         { "type": "fix", "section": "Correcciones" },

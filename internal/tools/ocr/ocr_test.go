@@ -2,34 +2,47 @@ package ocr
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"pdfutils/internal/ext"
+	"pdfutils/internal/fakebin"
 	"pdfutils/internal/pdf"
 	"pdfutils/internal/spool"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
 )
 
-// fakeTesseract installs a tesseract stub that writes a fixture PDF
-// to <arg2>.pdf, mirroring "tesseract in out -l lang pdf", and logs its
-// arguments to $TESS_LOG.
+func TestMain(m *testing.M) {
+	os.Exit(fakebin.Main(m, fakebin.Handlers{
+		// "tesseract <in> <out> … pdf" writes <out>.pdf. The arguments
+		// are logged to $TESS_LOG.
+		"tesseract": func(args []string) int {
+			line := strings.Join(args, " ") + "\n"
+			if err := os.WriteFile(os.Getenv("TESS_LOG"), []byte(line), 0o644); err != nil {
+				return 1
+			}
+			return fakebin.CopyFile(os.Getenv("FIXTURE"), args[1]+".pdf")
+		},
+		"no language": func([]string) int {
+			fmt.Fprintln(os.Stderr, "Failed loading language 'spa'")
+			return 1
+		},
+		"no config": func([]string) int {
+			fmt.Println("read_params_file: Can't open pdf")
+			return 0
+		},
+	}))
+}
+
+// fakeTesseract installs a tesseract that answers with a fixture PDF and
+// returns the file where it logs the arguments of its last call.
 func fakeTesseract(t *testing.T, fixture string) string {
 	t.Helper()
-	dir := t.TempDir()
-	script := filepath.Join(dir, "tesseract")
-	body := `#!/bin/sh
-echo "$@" >> "$TESS_LOG"
-cp "$FIXTURE" "$2.pdf"
-`
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	log := filepath.Join(dir, "calls.log")
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	log := filepath.Join(fakebin.Install(t, ext.Tesseract, "tesseract"), "call.log")
 	t.Setenv("FIXTURE", fixture)
 	t.Setenv("TESS_LOG", log)
 	return log
@@ -61,7 +74,7 @@ func newTool(t *testing.T) *Tool {
 }
 
 func TestUnavailableWithoutTesseract(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	fakebin.Isolate(t)
 	tool := newTool(t)
 	if tool.Available() {
 		t.Fatal("must be unavailable without tesseract")
@@ -216,13 +229,7 @@ func TestAddPageValidation(t *testing.T) {
 }
 
 func TestAddPageReportsTesseractFailure(t *testing.T) {
-	dir := t.TempDir()
-	script := filepath.Join(dir, "tesseract")
-	body := "#!/bin/sh\necho \"Failed loading language 'spa'\" >&2\nexit 1\n"
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fakebin.Install(t, ext.Tesseract, "no language")
 
 	jobs := spool.NewStore()
 	defer jobs.Close()
@@ -257,13 +264,7 @@ func TestRunPDFJobUnknownJobFails(t *testing.T) {
 // Tesseract exits with 0 without a PDF when its configs are missing, and
 // what it printed is the only clue for whoever reads the error.
 func TestNoPDFErrorCarriesTesseractOutput(t *testing.T) {
-	dir := t.TempDir()
-	script := filepath.Join(dir, "tesseract")
-	body := "#!/bin/sh\necho \"read_params_file: Can't open pdf\"\n"
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fakebin.Install(t, ext.Tesseract, "no config")
 	tool := newTool(t)
 	_, err := tool.Run(context.Background(), tools.Request{Inputs: []string{imageFile(t, "a.png")}, Suffix: "ocr"})
 	if err == nil || !strings.Contains(err.Error(), "Can't open pdf") {

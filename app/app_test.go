@@ -14,10 +14,24 @@ import (
 	"time"
 
 	"pdfutils/internal/ext"
+	"pdfutils/internal/fakebin"
 	"pdfutils/internal/testpdf"
 	"pdfutils/internal/tools"
 	"pdfutils/internal/tools/pdfoffice"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(fakebin.Main(m, fakebin.Handlers{
+		// Signals that it started and never finishes on its own.
+		"hang": func([]string) int {
+			if err := os.WriteFile(os.Getenv("READY"), nil, 0o644); err != nil {
+				return 1
+			}
+			time.Sleep(30 * time.Second)
+			return 0
+		},
+	}))
+}
 
 func newTestApp(t *testing.T) *App {
 	t.Helper()
@@ -197,10 +211,13 @@ func TestExternals(t *testing.T) {
 	}
 }
 
-func TestOpenFileErrorsOnMissingHandler(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	if err := newTestApp(t).OpenFile("/tmp/whatever"); err == nil || !strings.HasPrefix(err.Error(), "E:dependency_missing|") || !strings.Contains(err.Error(), "xdg-open") {
-		t.Fatalf("want xdg-open error, got %v", err)
+func TestOpenMissingFileReportsNotFound(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "sub", "gone.pdf")
+	a := newTestApp(t)
+	for name, open := range map[string]func(string) error{"file": a.OpenFile, "folder": a.OpenFolder} {
+		if err := open(missing); err == nil || !strings.HasPrefix(err.Error(), "E:not_found|") {
+			t.Fatalf("%s: err = %v, want not_found", name, err)
+		}
 	}
 }
 
@@ -342,14 +359,9 @@ func TestReviewErrorCodes(t *testing.T) {
 }
 
 func TestReviewCancelLeavesNoOutput(t *testing.T) {
-	binDir := t.TempDir()
-	readyFile := filepath.Join(binDir, "gs.started")
-	gsStub := filepath.Join(binDir, "gs")
-	body := "#!/bin/sh\n: > \"" + readyFile + "\"\nexec sleep 30\n"
-	if err := os.WriteFile(gsStub, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	readyFile := filepath.Join(t.TempDir(), "gs.started")
+	fakebin.Install(t, ext.Ghostscript, "hang")
+	t.Setenv("READY", readyFile)
 
 	inDir := t.TempDir()
 	inFile := filepath.Join(inDir, "doc.pdf")
@@ -368,7 +380,7 @@ func TestReviewCancelLeavesNoOutput(t *testing.T) {
 		errCh <- err
 	}()
 
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(20 * time.Second)
 	for {
 		if _, err := os.Stat(readyFile); err == nil {
 			break
@@ -489,7 +501,7 @@ func TestReviewFileHandler(t *testing.T) {
 	})
 }
 
-// officeDetected reports whether any Office → PDF converter is on PATH.
+// officeDetected reports whether any Office → PDF converter is installed.
 func officeDetected() bool {
 	for _, bin := range []string{ext.LibreOffice, ext.WordCraft, ext.GridCraft, ext.DeckCraft} {
 		if ext.Detect(bin) {

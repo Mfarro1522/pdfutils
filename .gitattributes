@@ -1,0 +1,8 @@
+# LF everywhere, also on Windows: Prettier, gofmt and the shell scripts
+# expect it, whatever core.autocrlf says.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
